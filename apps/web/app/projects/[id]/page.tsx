@@ -5,13 +5,14 @@ import { messageFor } from '@/lib/errors';
 import { UUID_RE } from '@/lib/http';
 import { loadRange, overloadedAmong, shortDate, type LoadRow } from '@/lib/load';
 import { parseActivityEdit } from '@/lib/activity-edit';
-import { compareCodes, groupActivities } from '@/lib/activity-groups';
+import { buildOutline, compareCodes } from '@/lib/activity-groups';
 import { formatDay, formatRange, todayIso } from '@/lib/dates';
 import { deviation, makeCalendar, plannedPercent, weightedAverage } from '@/lib/planned';
 import { canReportProgress, parseProgress, progressErrorCode, STATUS_LABEL } from '@/lib/progress';
 import { formatHours, parseAssignForm, resourceErrorCode } from '@/lib/resources';
 import { parseDependencyForm } from '@/lib/schedule/dependency-form';
 import { actLabel, DEP_TYPE_LABEL, depLabel, parseDependencyUpdate, parseOpen, predecessorCandidates, successorCandidates } from '@/lib/schedule/dep-candidates';
+import { expandGroup, groupChoices, parseNodeValue } from '@/lib/schedule/group-deps';
 import { createClient } from '@/lib/supabase/server';
 
 async function addActivity(formData: FormData) {
@@ -73,6 +74,30 @@ async function addDependency(formData: FormData) {
   // Desde el panel de una actividad: «other» es la otra punta y «direction» dice si esa actividad es sucesora (pred) o predecesora (succ)
   const other = String(formData.get('other') ?? '');
   const dir = String(formData.get('direction') ?? '');
+  const nodeId = parseNodeValue(other);
+  if (nodeId && open) {
+    if (dir !== 'pred' && dir !== 'succ') back('invalid_dependency');
+    const t = parseDependencyForm({ get: (k: string) => k === 'predecessor' || k === 'successor' ? open : formData.get(k) });
+    if (!t.ok) back(t.error);
+    const tt = t as Extract<typeof t, { ok: true }>;
+    const sb = await createClient();
+    const [{ data: p0 }, { data: a0 }, { data: d0 }, { data: n0 }] = await Promise.all([
+      sb.from('projects').select('organization_id').eq('id', project).maybeSingle(),
+      sb.from('activities').select('id,name,wbs_node_id').eq('project_id', project),
+      sb.from('activity_dependencies').select('id,predecessor_id,successor_id,type,lag').eq('project_id', project),
+      sb.from('wbs_nodes').select('id,code,name,parent_id').eq('project_id', project),
+    ]);
+    if (!p0) redirect('/projects');
+    const ex = expandGroup(dir as 'pred' | 'succ', open, nodeId, n0 ?? [], a0 ?? [], d0 ?? []);
+    if (ex.ids.length === 0) back('group_no_candidates');
+    const rowsToAdd = ex.ids.map((o) => ({
+      organization_id: p0!.organization_id, project_id: project,
+      predecessor_id: dir === 'pred' ? o : open, successor_id: dir === 'pred' ? open : o, type: tt.type, lag: tt.lag,
+    }));
+    const ins = await sb.from('activity_dependencies').insert(rowsToAdd);
+    const params = new URLSearchParams({ open, ...(ins.error ? { error: ins.error.message.includes('dependency_cycle') ? 'dependency_cycle' : ins.error.code === '42501' ? 'forbidden' : ins.error.code === '23505' ? 'duplicate_dependency' : 'invalid_dependency' } : { grouped: String(ex.ids.length), skipped: String(ex.skipped) }) });
+    redirect(`/projects/${project}?${params}#dep-${open}`);
+  }
   const d = parseDependencyForm(open && other ? {
     get: (k: string) => k === 'predecessor' ? (dir === 'succ' ? open : other) : k === 'successor' ? (dir === 'succ' ? other : open) : formData.get(k),
   } : formData);
@@ -141,7 +166,7 @@ async function removeDependency(formData: FormData) {
   redirect(`/projects/${project}?${new URLSearchParams({ ...(error || !data?.length ? { error: 'forbidden' } : {}), ...(open ? { open } : {}) })}${open ? `#dep-${open}` : ''}`);
 }
 
-export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; open?: string }> }) {
+export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; open?: string; grouped?: string; skipped?: string }> }) {
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
   const sp = await searchParams;
@@ -152,7 +177,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     supabase.from('project_schedules').select('start_date,schedule_version,computed_version,computed_start,computed_finish,working_weekdays').eq('project_id', id).maybeSingle(),
     supabase.from('activities').select('id,name,duration,early_start,early_finish,total_float,is_critical,wbs_node_id,status,percent_complete,assignee_id').eq('project_id', id).order('sort_order').order('created_at'),
     supabase.from('activity_dependencies').select('id,predecessor_id,successor_id,type,lag').eq('project_id', id).order('created_at'),
-    supabase.from('wbs_nodes').select('id,code,name').eq('project_id', id),
+    supabase.from('wbs_nodes').select('id,code,name,parent_id').eq('project_id', id),
   ]);
   const { data: calDays } = await supabase.from('project_calendar_days').select('day,kind').eq('project_id', id);
   const { data: lastBase } = await supabase.from('baselines').select('id,version,name').eq('project_id', id).order('version', { ascending: false }).limit(1).maybeSingle();
@@ -191,7 +216,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     return { planned, actual, dev: deviation(planned, actual), done: xs.filter((x) => x.done).length };
   };
   const total = summarize(rows);
-  const groups = groupActivities(rows, nodes ?? []);
+  const groups = buildOutline(rows, nodes ?? []);
   const sortedNodes = [...(nodes ?? [])].sort((a, b) => compareCodes(a.code, b.code));
   const stale = sched && sched.computed_version !== sched.schedule_version;
   return (
@@ -199,6 +224,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       <p><Link href="/projects">← Proyectos</Link></p>
       <h1>{project.code} · {project.name}</h1>
       <p><Link href={`/projects/${id}/charter`}>Charter →</Link> · <Link href={`/projects/${id}/gantt`}>Gantt →</Link> · <Link href={`/projects/${id}/board`}>Tablero →</Link> · <Link href={`/projects/${id}/milestones`}>Hitos →</Link> · <Link href={`/projects/${id}/calendar`}>Calendario →</Link> · <Link href={`/projects/${id}/baseline`}>Líneas base →</Link> · <Link href={`/projects/${id}/wbs`}>WBS y entregables →</Link> · <Link href={`/projects/${id}/requirements`}>Requisitos y trazabilidad →</Link> · <Link href={`/projects/${id}/raci`}>Matriz RACI →</Link></p>
+      {/^\d{1,4}$/.test(sp.grouped ?? '') && <p className="okmsg" role="status">Se crearon {sp.grouped} dependencia(s) desde/hacia el grupo{/^\d{1,4}$/.test(sp.skipped ?? '') && Number(sp.skipped) > 0 ? `; se omitieron ${sp.skipped} (ya relacionadas o con ciclo)` : ''}. Recalcula el cronograma.</p>}
       {sp.error && <p className="err" role="alert">{messageFor(sp.error === '42501' ? 'forbidden' : sp.error)}</p>}
       <div className="card">
         <form action={setStart} className="row">
@@ -213,12 +239,12 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       </div>
       <div className="card">
         <table className="acts"><thead><tr><th>Actividad</th><th>Días</th><th>Inicio</th><th>Fin</th><th>Holgura</th><th>Plan.</th><th>Ejec.</th><th>Avance</th></tr></thead>
-          {groups.map((g) => { const t = summarize(g.items); return (
+          {groups.map((g) => { const t = summarize(g.all); return (
             <tbody key={g.key}>
-              <tr className="grp"><th colSpan={5} scope="colgroup">{g.code ? `${g.code} · ` : ''}{g.name} <span className="hint">({g.items.length} actividad{g.items.length === 1 ? '' : 'es'}, {t.done} terminada{t.done === 1 ? '' : 's'})</span></th>
+              <tr className="grp"><th colSpan={5} scope="colgroup" style={{ paddingLeft: `${0.5 + g.depth * 1.25}rem` }}>{g.code ? `${g.code} · ` : ''}{g.name} <span className="hint">({g.all.length} actividad{g.all.length === 1 ? '' : 'es'}, {t.done} terminada{t.done === 1 ? '' : 's'})</span></th>
                 <th>{t.planned === null ? '—' : `${t.planned} %`}</th><th>{t.actual === null ? '—' : `${t.actual} %`}</th><th><span className={`badge ${t.dev.cls}`}>{t.dev.label}</span></th></tr>
               {g.items.map((a) => (
-                <tr key={a.id} id={`act-${a.id}`} className={a.done ? 'done' : undefined}><td className={a.is_critical ? 'crit' : undefined}>{a.done && <span className="donemark">✓ </span>}{a.name}{a.done && <span className="sr-only"> (terminada)</span>}
+                <tr key={a.id} id={`act-${a.id}`} className={a.done ? 'done' : undefined}><td className={a.is_critical ? 'crit' : undefined} style={{ paddingLeft: `${0.5 + (g.depth + 1) * 1.25}rem` }}>{a.done && <span className="donemark">✓ </span>}{a.name}{a.done && <span className="sr-only"> (terminada)</span>}
                   {canEditData === true && (
                     <details className="actedit"><summary>Editar</summary>
                       <form action={updateActivity}>
@@ -317,11 +343,15 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               )}
             </li>
           );
-          const addForm = (dir: 'pred' | 'succ', options: { id: string; name: string }[]) => options.length === 0 ? <p style={{ color: 'var(--muted)' }}>No hay actividades disponibles (todas ya están relacionadas o crearían un ciclo).</p> : (
+          const gchoices = (dir: 'pred' | 'succ') => groupChoices(dir, a.id, nodes ?? [], acts ?? [], deps ?? [], compareCodes);
+          const addForm = (dir: 'pred' | 'succ', options: { id: string; name: string }[]) => options.length === 0 && gchoices(dir).length === 0 ? <p style={{ color: 'var(--muted)' }}>No hay actividades disponibles (todas ya están relacionadas o crearían un ciclo).</p> : (
             <form action={addDependency} style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               <input type="hidden" name="project" value={id} /><input type="hidden" name="open" value={a.id} /><input type="hidden" name="direction" value={dir === 'pred' ? 'pred' : 'succ'} />
               <select name="other" required aria-label={dir === 'pred' ? 'Nueva predecesora' : 'Nueva sucesora'}>
                 {options.map((o) => <option key={o.id} value={o.id}>{label(o.id)}</option>)}
+                {gchoices(dir).length > 0 && <optgroup label="Grupos de la WBS (todas sus actividades)">
+                  {gchoices(dir).map((g) => <option key={g.node.id} value={`node:${g.node.id}`}>Grupo {g.node.code} · {g.node.name} ({g.ids.length})</option>)}
+                </optgroup>}
               </select>
               <select name="type" defaultValue="FS" aria-label="Tipo">{(Object.keys(DEP_TYPE_LABEL) as (keyof typeof DEP_TYPE_LABEL)[]).map((t) => <option key={t} value={t}>{DEP_TYPE_LABEL[t]}</option>)}</select>
               <input name="lag" type="number" min={-36500} max={36500} defaultValue={0} aria-label="Desfase en días hábiles" style={{ width: 80 }} />

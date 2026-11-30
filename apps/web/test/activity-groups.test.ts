@@ -39,3 +39,30 @@ describe('groupActivities', () => {
     expect(g.map((x) => x.name)).toEqual(['Alfa', 'Zeta']);
   });
 });
+
+import { buildOutline } from '@/lib/activity-groups';
+describe('buildOutline', () => {
+  const nodes = [
+    { id: 'n2', code: '2', name: 'Fase 2', parent_id: null }, { id: 'n21', code: '2.1', name: 'Diseño', parent_id: 'n2' },
+    { id: 'n22', code: '2.2', name: 'Pruebas', parent_id: 'n2' }, { id: 'n1', code: '1', name: 'Fase 1', parent_id: null },
+    { id: 'n211', code: '2.1.1', name: 'Detalle', parent_id: 'n21' }, { id: 'vacio', code: '3', name: 'Vacía', parent_id: null },
+  ];
+  it('muestra el padre «2» aunque solo haya actividades en «2.1»', () => {
+    const r = buildOutline([a('x', 'n21', '2026-11-25')], nodes);
+    expect(r.map((e) => [e.code, e.depth, e.items.length, e.all.length])).toEqual([['2', 0, 0, 1], ['2.1', 1, 1, 1]]);
+  });
+  it('totales del padre incluyen descendientes; orden por código; nodos sin actividades no aparecen', () => {
+    const r = buildOutline([a('p', 'n22', '2026-12-01'), a('q', 'n211', '2026-11-30'), a('r', 'n1', '2026-11-20'), a('s', null, null), a('t', 'n2', '2026-11-10')], nodes);
+    expect(r.map((e) => e.code)).toEqual(['1', '2', '2.1', '2.1.1', '2.2', null]);
+    const e2 = r.find((e) => e.code === '2')!;
+    expect(e2.items.map((x) => x.id)).toEqual(['t']);
+    expect(e2.all.map((x) => x.id).sort()).toEqual(['p', 'q', 't']);
+    expect(r.find((e) => e.code === '2.1.1')!.depth).toBe(2);
+    expect(r[r.length - 1]).toMatchObject({ key: 'none', depth: 0 });
+  });
+  it('no se cuelga con un ciclo de padres', () => {
+    const cyc = [{ id: 'a', code: '1', name: 'A', parent_id: 'b' }, { id: 'b', code: '2', name: 'B', parent_id: 'a' }];
+    expect(buildOutline([a('x', 'a', null)], cyc).length).toBeGreaterThan(0);
+  });
+  it('sin actividades: vacío', () => expect(buildOutline([], nodes)).toEqual([]));
+});

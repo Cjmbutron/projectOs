@@ -43,6 +43,12 @@ anota lo que falle (pantalla, qué hiciste, mensaje exacto). Con eso se corrige 
 - [ ] Como colaborador solo mueves tus actividades; las demás no se pueden arrastrar. En un proyecto cerrado nada se mueve.
 - [ ] Vencidas y «Vence pronto» se ven con su insignia.
 
+### Grupos de la WBS como predecesora o sucesora (entrega 45) — `/projects/<id>`, sección «Dependencias»
+1. Abre una actividad: en «Nueva predecesora» y «Nueva sucesora» el selector tiene, al final, el bloque «Grupos de la WBS (todas sus actividades)» con «Grupo 2 · Nombre (N)», donde N es cuántas actividades se relacionarían (incluye subgrupos).
+2. Elige un grupo, tipo y desfase y agrega: se crea una dependencia por cada actividad del grupo (grupo predecesor: cada una → la actividad abierta; grupo sucesor: la abierta → cada una). Aparece un aviso verde con el número creado y las omitidas.
+3. Se omiten las ya relacionadas, las que crearían un ciclo y la propia actividad. Un grupo sin ninguna relacionable no aparece en la lista.
+4. Las dependencias creadas son normales (se pueden editar o quitar una a una). Si luego agregas actividades al grupo, no se relacionan solas: vuelve a agregar el grupo. Recalcula el cronograma.
+
 ### Hitos (entrega 41) — casilla «Es hito» y `/projects/<id>/milestones` (enlace «Hitos →»)
 1. «Nueva actividad» y «Editar» tienen la casilla «Es hito»: al marcarla, la duración queda en 0 aunque escribas otra. Desmarcar un hito exige escribir una duración mayor que 0.
 2. Un hito solo admite avance 0 % o 100 % («Pendiente»/«Cumplido»). Convertir en hito una actividad con avance entre 1 y 99 % debe ser rechazado.
@@ -56,6 +62,7 @@ anota lo que falle (pantalla, qué hiciste, mensaje exacto). Con eso se corrige 
 4. Con línea base, el texto bajo el avance dice «sobre las fechas de la línea base vN»; sin ella, «sobre el cronograma actual».
 5. Fechas con formato «Mié-25/11/26» en: lista del proyecto, tarjetas del Kanban, Mis actividades, Líneas base (tabla de versiones) y Calendario. Los campos de fecha editables conservan el selector del navegador. El eje del Gantt no cambió.
 6. Actividades terminadas (100 %): fila verde con «✓» en la lista y tarjeta verde con «✓» en el Kanban.
+8. Jerarquía: si solo hay actividades en el nodo «2.1», igual aparece el encabezado «2» (con los totales de todo lo que contiene) y «2.1» queda sangrado debajo. Las actividades se sangran bajo su nodo.
 7. Editar actividad (quien puede editar el cronograma): bajo el nombre, «Editar» abre nombre, duración y grupo de la WBS. Asigna una actividad sin grupo a un nodo y guarda: pasa a ese grupo y se queda en su fila. «(ninguno)» la saca de la WBS. Un miembro sin permiso de cronograma no ve «Editar». Tras cambiar la duración, recalcula el cronograma.
 
 ### Notas en las tarjetas del Kanban (entrega 38) — `/projects/<id>/board`

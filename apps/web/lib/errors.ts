@@ -10,6 +10,7 @@ const MESSAGES: Record<string, string> = {
   dependency_cycle: 'Esa dependencia crearía un ciclo en el cronograma.',
   invalid_file: 'El archivo tiene errores. Corrígelo e inténtalo de nuevo.',
   invalid_dependency: 'Revisa la dependencia: actividades distintas, tipo y desfase válidos.',
+  group_no_candidates: 'Ninguna actividad de ese grupo se puede relacionar (ya están relacionadas, crearían un ciclo o el grupo está vacío).',
   duplicate_dependency: 'Esa dependencia ya existe.',
   wbs_has_children: 'No se puede borrar un nodo que tiene hijos. Muévelos o bórralos primero.',
   wbs_cycle: 'No se puede mover un nodo dentro de sí mismo o de sus descendientes.',

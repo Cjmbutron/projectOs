@@ -44,3 +44,40 @@ export function groupActivities<T extends GroupAct>(acts: readonly T[], nodes: r
   if (none) groups.push({ key: 'none', nodeId: null, code: null, name: 'Sin grupo de la WBS', items: sortByDate(none) });
   return groups;
 }
+
+export interface OutlineNode extends GroupNode { parent_id: string | null }
+export interface OutlineEntry<T> {
+  key: string; nodeId: string | null; code: string | null; name: string; depth: number;
+  /** Actividades puestas directamente en este nodo (ordenadas por fecha). */
+  items: T[];
+  /** Todas las de este nodo y sus descendientes (para totales). */
+  all: T[];
+}
+
+/**
+ * Esquema jerárquico: cada nodo con actividades propias o en sus descendientes aparece como encabezado,
+ * aunque no tenga actividades directas (p. ej. «2» cuando solo hay actividades en «2.1»). Orden por código.
+ */
+export function buildOutline<T extends GroupAct>(acts: readonly T[], nodes: readonly OutlineNode[]): OutlineEntry<T>[] {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const direct = new Map<string, T[]>();
+  const orphans: T[] = [];
+  for (const a of acts) {
+    if (a.wbs_node_id && byId.has(a.wbs_node_id)) direct.set(a.wbs_node_id, [...(direct.get(a.wbs_node_id) ?? []), a]);
+    else orphans.push(a);
+  }
+  const chain = (id: string): string[] => { // del nodo hacia la raíz, con tope contra ciclos
+    const out: string[] = [];
+    for (let cur: string | null = id, i = 0; cur && byId.has(cur) && i < 64; cur = byId.get(cur)!.parent_id, i++) out.push(cur);
+    return out;
+  };
+  const descendants = new Map<string, T[]>();
+  for (const [nodeId, items] of direct) for (const anc of chain(nodeId)) descendants.set(anc, [...(descendants.get(anc) ?? []), ...items]);
+  const entries: OutlineEntry<T>[] = [...descendants.keys()].map((id) => {
+    const n = byId.get(id)!;
+    return { key: id, nodeId: id, code: n.code, name: n.name, depth: chain(id).length - 1, items: sortByDate(direct.get(id) ?? []), all: descendants.get(id)! };
+  });
+  entries.sort((a, b) => compareCodes(a.code!, b.code!) || a.name.localeCompare(b.name, 'es'));
+  if (orphans.length) entries.push({ key: 'none', nodeId: null, code: null, name: 'Sin grupo de la WBS', depth: 0, items: sortByDate(orphans), all: orphans });
+  return entries;
+}
