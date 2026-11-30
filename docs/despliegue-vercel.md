@@ -7,3 +7,6 @@
 
 ## Error conocido: «do not have the required package(s) installed: typescript»
 Vercel instala desde `apps/web` y no ve las devDependencies de la raíz. `typescript` y `@types/node` están ahora declarados también en `apps/web/package.json` (entrega 42).
+
+## Error conocido: «Cannot find module 'vitest'» durante «Running TypeScript»
+`next build` también revisa los tipos de `apps/web/test`. Vercel instalaba solo parte del monorepo. Entrega 43: `vitest` se declara en `apps/web/package.json` y `apps/web/vercel.json` fuerza la instalación desde la raíz (`cd ../.. && npm ci`).
