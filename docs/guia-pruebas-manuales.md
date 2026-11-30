@@ -43,6 +43,12 @@ anota lo que falle (pantalla, qué hiciste, mensaje exacto). Con eso se corrige 
 - [ ] Como colaborador solo mueves tus actividades; las demás no se pueden arrastrar. En un proyecto cerrado nada se mueve.
 - [ ] Vencidas y «Vence pronto» se ven con su insignia.
 
+### Hitos (entrega 41) — casilla «Es hito» y `/projects/<id>/milestones` (enlace «Hitos →»)
+1. «Nueva actividad» y «Editar» tienen la casilla «Es hito»: al marcarla, la duración queda en 0 aunque escribas otra. Desmarcar un hito exige escribir una duración mayor que 0.
+2. Un hito solo admite avance 0 % o 100 % («Pendiente»/«Cumplido»). Convertir en hito una actividad con avance entre 1 y 99 % debe ser rechazado.
+3. La pantalla Hitos lista las actividades de duración 0 por fecha, con fecha actual, fecha en la última línea base, corrimiento en días hábiles (+ = más tarde) y estado: Cumplido, Atrasado (pendiente con fecha anterior a hoy), Pendiente o Sin fecha.
+4. Sin línea base, la columna de línea base muestra «—» y la pantalla lo avisa. Crea una línea base, mueve un hito (p. ej. con una restricción) y recalcula: debe aparecer «+N d».
+
 ### Lista de actividades: grupos, fechas y avance (entrega 39) — `/projects/<id>`
 1. Las actividades aparecen agrupadas por nodo de la WBS (orden 1, 1.2, 1.10…), con una fila de grupo que muestra cuántas actividades hay, cuántas terminadas y su avance planificado/ejecutado. Las que no tienen nodo van al final en «Sin grupo de la WBS».
 2. Dentro de cada grupo van ordenadas por fecha de inicio (luego fin); sin fechas al final. Crear una actividad nueva no la deja al final si sus fechas son anteriores.

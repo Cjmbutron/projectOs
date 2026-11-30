@@ -184,3 +184,5 @@ table.acts tr.done td.crit{color:var(--ok, #4ade80)}
 details.actedit{margin-top:6px;font-weight:400}
 details.actedit summary{cursor:pointer;color:var(--link);font-size:.85rem}
 details.actedit form{padding:8px 0;max-width:22rem}
+label.check{display:flex;gap:8px;align-items:center;margin-top:8px}
+label.check input{width:auto}

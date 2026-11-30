@@ -24,7 +24,7 @@ async function addActivity(formData: FormData) {
     organization_id: p.organization_id,
     project_id: project,
     name: String(formData.get('name') ?? '').trim(),
-    duration: Math.max(0, Math.min(36500, Number(formData.get('duration') ?? 1) || 0)),
+    duration: formData.get('milestone') === 'on' ? 0 : Math.max(0, Math.min(36500, Number(formData.get('duration') ?? 1) || 0)),
     wbs_node_id: UUID_RE.test(String(formData.get('node') ?? '')) ? String(formData.get('node')) : null,
   });
   redirect(`/projects/${project}${error ? `?error=${encodeURIComponent(error.code ?? 'forbidden')}` : ''}`);
@@ -198,7 +198,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     <main>
       <p><Link href="/projects">← Proyectos</Link></p>
       <h1>{project.code} · {project.name}</h1>
-      <p><Link href={`/projects/${id}/charter`}>Charter →</Link> · <Link href={`/projects/${id}/gantt`}>Gantt →</Link> · <Link href={`/projects/${id}/board`}>Tablero →</Link> · <Link href={`/projects/${id}/calendar`}>Calendario →</Link> · <Link href={`/projects/${id}/baseline`}>Líneas base →</Link> · <Link href={`/projects/${id}/wbs`}>WBS y entregables →</Link> · <Link href={`/projects/${id}/requirements`}>Requisitos y trazabilidad →</Link> · <Link href={`/projects/${id}/raci`}>Matriz RACI →</Link></p>
+      <p><Link href={`/projects/${id}/charter`}>Charter →</Link> · <Link href={`/projects/${id}/gantt`}>Gantt →</Link> · <Link href={`/projects/${id}/board`}>Tablero →</Link> · <Link href={`/projects/${id}/milestones`}>Hitos →</Link> · <Link href={`/projects/${id}/calendar`}>Calendario →</Link> · <Link href={`/projects/${id}/baseline`}>Líneas base →</Link> · <Link href={`/projects/${id}/wbs`}>WBS y entregables →</Link> · <Link href={`/projects/${id}/requirements`}>Requisitos y trazabilidad →</Link> · <Link href={`/projects/${id}/raci`}>Matriz RACI →</Link></p>
       {sp.error && <p className="err" role="alert">{messageFor(sp.error === '42501' ? 'forbidden' : sp.error)}</p>}
       <div className="card">
         <form action={setStart} className="row">
@@ -225,6 +225,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                         <input type="hidden" name="project" value={id} /><input type="hidden" name="activity" value={a.id} />
                         <label htmlFor={`en-${a.id}`}>Nombre</label><input id={`en-${a.id}`} name="name" defaultValue={a.name} required maxLength={200} />
                         <label htmlFor={`ed-${a.id}`}>Duración (días hábiles)</label><input id={`ed-${a.id}`} name="duration" type="number" min={0} max={36500} step={1} defaultValue={a.duration} />
+                        <label className="check"><input type="checkbox" name="milestone" defaultChecked={a.duration === 0} /> Es hito (duración 0; ignora la duración escrita)</label>
                         <label htmlFor={`ew-${a.id}`}>Grupo de la WBS</label>
                         <select id={`ew-${a.id}`} name="node" defaultValue={a.wbs_node_id ?? ''}><option value="">(ninguno)</option>
                           {sortedNodes.map((n) => <option key={n.id} value={n.id}>{n.code} {n.name}</option>)}</select>
@@ -346,6 +347,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         <input type="hidden" name="project" value={id} />
         <label htmlFor="name">Nombre</label><input id="name" name="name" required maxLength={200} />
         <label htmlFor="duration">Duración (días hábiles)</label><input id="duration" name="duration" type="number" min={0} max={36500} defaultValue={1} />
+        <label className="check"><input type="checkbox" name="milestone" /> Es hito (duración 0)</label>
         <label htmlFor="node">Nodo de la WBS (opcional)</label>
         <select id="node" name="node" defaultValue=""><option value="">(ninguno)</option>
           {sortedNodes.map((n) => <option key={n.id} value={n.id}>{n.code} {n.name}</option>)}</select>
