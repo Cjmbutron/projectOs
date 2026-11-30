@@ -5,12 +5,13 @@ import { messageFor } from '@/lib/errors';
 import { shortDate } from '@/lib/load';
 import { formatHours, KIND_LABEL, type ResourceKind } from '@/lib/resources';
 import { createClient } from '@/lib/supabase/server';
+import { getAuthUser } from '@/lib/supabase/session';
 import { addAbsence, createResource, deleteAbsence, deleteResource, updateResource } from './actions';
 
 export default async function Resources({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth } = await getAuthUser(supabase);
   if (!auth.user) redirect('/login');
   const { data: orgs } = await supabase.from('organizations').select('id,name').order('name');
   if (!orgs?.length) redirect('/onboarding');

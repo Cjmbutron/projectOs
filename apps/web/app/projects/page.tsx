@@ -4,6 +4,7 @@ import { HEALTH_BADGE, HEALTH_LABEL, isHealth, parseThresholds, summarizeHealth 
 import { messageFor } from '@/lib/errors';
 import { countOverdue, projectKpis } from '@/lib/kpis';
 import { createClient } from '@/lib/supabase/server';
+import { getAuthUser } from '@/lib/supabase/session';
 
 async function createProject(formData: FormData) {
   'use server';
@@ -42,7 +43,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   if (!orgs || orgs.length === 0) redirect('/onboarding');
   const { data: projects } = await supabase
     .from('projects').select('id,code,name,status,health,progress_percent,organization_id').is('deleted_at', null).order('code');
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth } = await getAuthUser(supabase);
   const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: process.env.APP_TIMEZONE || 'America/La_Paz' }).format(new Date());
   let overdueMine: number | null = null;
   if (auth.user) {

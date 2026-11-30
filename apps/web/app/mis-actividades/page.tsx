@@ -5,6 +5,7 @@ import { messageFor } from '@/lib/errors';
 import { DEADLINE_LABEL, deadlineState, groupByProject, sortByDue, type MyActivity } from '@/lib/my-activities';
 import { STATUS_LABEL } from '@/lib/progress';
 import { createClient } from '@/lib/supabase/server';
+import { getAuthUser } from '@/lib/supabase/session';
 import { reportMyProgress } from './actions';
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: process.env.APP_TIMEZONE || 'America/La_Paz' }).format(new Date());
@@ -12,7 +13,7 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: process.env.APP
 export default async function MyActivities({ searchParams }: { searchParams: Promise<{ error?: string; all?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth } = await getAuthUser(supabase);
   if (!auth.user) redirect('/login');
   const all = sp.all === '1';
   let q = supabase.from('activities')

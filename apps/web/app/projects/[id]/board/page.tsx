@@ -8,6 +8,7 @@ import { UUID_RE } from '@/lib/http';
 import { deadlineState } from '@/lib/my-activities';
 import { canReportProgress } from '@/lib/progress';
 import { createClient } from '@/lib/supabase/server';
+import { getAuthUser } from '@/lib/supabase/session';
 import { moveCard } from './actions';
 import { addNote, deleteNote, editNote } from './notes-actions';
 import { canAddNote, formatNoteDate, groupNotes, noteRights, wasEdited, type NoteContext, type NoteRow } from '@/lib/notes';
@@ -30,7 +31,7 @@ export default async function BoardPage({ params, searchParams }: { params: Prom
     supabase.rpc('can_write_notes', { p_project: id }),
     supabase.from('activity_notes').select('id,activity_id,author_id,body,created_at,updated_at').eq('project_id', id).order('created_at').limit(5000),
   ]);
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth } = await getAuthUser(supabase);
   const me = auth.user?.id ?? null;
   const notesBy = groupNotes((noteRows ?? []) as NoteRow[]);
   const assigneeIds = [...new Set([...(acts ?? []).map((a) => a.assignee_id), ...(noteRows ?? []).map((n) => n.author_id)].filter((x): x is string => !!x))];

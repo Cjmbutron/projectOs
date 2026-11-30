@@ -14,6 +14,7 @@ import { parseDependencyForm } from '@/lib/schedule/dependency-form';
 import { actLabel, DEP_TYPE_LABEL, depLabel, parseDependencyUpdate, parseOpen, predecessorCandidates, successorCandidates } from '@/lib/schedule/dep-candidates';
 import { expandGroup, groupChoices, parseNodeValue } from '@/lib/schedule/group-deps';
 import { createClient } from '@/lib/supabase/server';
+import { getAuthUser } from '@/lib/supabase/session';
 
 async function addActivity(formData: FormData) {
   'use server';
@@ -171,35 +172,35 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   if (!UUID_RE.test(id)) notFound();
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: project } = await supabase.from('projects').select('id,organization_id,code,name,status,progress_percent').eq('id', id).maybeSingle();
-  if (!project) notFound();
-  const [{ data: sched }, { data: acts }, { data: deps }, { data: nodes }] = await Promise.all([
+  // Todas las consultas independientes salen a la vez (la base responde con RLS; si no hay proyecto, notFound).
+  const [{ data: project }, { data: sched }, { data: acts }, { data: deps }, { data: nodes }, { data: calDays }, { data: lastBase },
+    { data: canEditData }, { data: userData }, { data: assigns }, { data: resList }, { data: canAssignData }] = await Promise.all([
+    supabase.from('projects').select('id,organization_id,code,name,status,progress_percent').eq('id', id).maybeSingle(),
     supabase.from('project_schedules').select('start_date,schedule_version,computed_version,computed_start,computed_finish,working_weekdays').eq('project_id', id).maybeSingle(),
     supabase.from('activities').select('id,name,duration,early_start,early_finish,total_float,is_critical,wbs_node_id,status,percent_complete,assignee_id').eq('project_id', id).order('sort_order').order('created_at'),
     supabase.from('activity_dependencies').select('id,predecessor_id,successor_id,type,lag').eq('project_id', id).order('created_at'),
     supabase.from('wbs_nodes').select('id,code,name,parent_id').eq('project_id', id),
-  ]);
-  const { data: calDays } = await supabase.from('project_calendar_days').select('day,kind').eq('project_id', id);
-  const { data: lastBase } = await supabase.from('baselines').select('id,version,name').eq('project_id', id).order('version', { ascending: false }).limit(1).maybeSingle();
-  const { data: baseActs } = lastBase ? await supabase.from('baseline_activities').select('activity_id,start_date,finish_date,duration').eq('baseline_id', lastBase.id) : { data: null };
-  const { data: canEditData } = await supabase.rpc('can_edit_schedule', { p_project: id });
-  const { data: userData } = await supabase.auth.getUser();
-  const me = userData.user?.id ?? null;
-  const nameOf = new Map((acts ?? []).map((a) => [a.id, a.name]));
-  const [{ data: assigns }, { data: resList }] = await Promise.all([
+    supabase.from('project_calendar_days').select('day,kind').eq('project_id', id),
+    supabase.from('baselines').select('id,version,name').eq('project_id', id).order('version', { ascending: false }).limit(1).maybeSingle(),
+    supabase.rpc('can_edit_schedule', { p_project: id }),
+    getAuthUser(supabase).then((r) => r),
     supabase.from('activity_resources').select('id,activity_id,resource_id,allocation_percent').eq('project_id', id).order('created_at'),
     supabase.from('resources').select('id,name,daily_hours,active').order('name'),
+    // Asignar recursos: quien edita el cronograma o cualquier miembro interno del proyecto con rol de escritura (la BD decide de verdad)
+    supabase.rpc('can_assign_resources', { p_project: id }),
   ]);
-  // Asignar recursos: quien edita el cronograma o cualquier miembro interno del proyecto con rol de escritura (la BD decide de verdad)
-  const { data: canAssignData } = await supabase.rpc('can_assign_resources', { p_project: id });
+  if (!project) notFound();
+  const me = userData.user?.id ?? null;
+  const nameOf = new Map((acts ?? []).map((a) => [a.id, a.name]));
   const canAssign = canAssignData === true;
   const resName = new Map((resList ?? []).map((r) => [r.id, r.name]));
-  // Aviso de sobreasignación (todos los proyectos): solo para quien puede ver la carga; si falla, no se muestra
   const range = loadRange((acts ?? []).map((a) => a.early_start), (acts ?? []).map((a) => a.early_finish));
   const assignedIds = [...new Set((assigns ?? []).map((x) => x.resource_id))];
-  const loadRes = range && assignedIds.length > 0
-    ? await supabase.rpc('resource_load', { p_org: project.organization_id, p_from: range.from, p_to: range.to })
-    : null;
+  // Segunda ronda, también en paralelo: actividades de la línea base y carga de recursos
+  const [{ data: baseActs }, loadRes] = await Promise.all([
+    lastBase ? supabase.from('baseline_activities').select('activity_id,start_date,finish_date,duration').eq('baseline_id', lastBase.id) : Promise.resolve({ data: null }),
+    range && assignedIds.length > 0 ? supabase.rpc('resource_load', { p_org: project.organization_id, p_from: range.from, p_to: range.to }) : Promise.resolve(null),
+  ]);
   const overloads = loadRes && !loadRes.error ? overloadedAmong((loadRes.data ?? []) as LoadRow[], assignedIds) : [];
   // Avance planificado a hoy: fechas de la última línea base (si existe; lo no incluido usa el cronograma actual)
   const today = todayIso(process.env.APP_TIMEZONE || 'America/La_Paz');

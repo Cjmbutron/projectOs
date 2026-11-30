@@ -10,3 +10,7 @@ Vercel instala desde `apps/web` y no ve las devDependencies de la raíz. `typesc
 
 ## Error conocido: «Cannot find module 'vitest'» durante «Running TypeScript»
 `next build` también revisa los tipos de `apps/web/test`. Vercel instalaba solo parte del monorepo. Entrega 43: `vitest` se declara en `apps/web/package.json` y `apps/web/vercel.json` fuerza la instalación desde la raíz (`cd ../.. && npm ci`).
+
+## Rendimiento (entrega 46)
+- Región: pon la Function Region de Vercel (Settings → Functions) en la misma región que tu Supabase (p. ej. Supabase `us-east-1` ↔ Vercel `iad1`; São Paulo ↔ `gru1`). Si no coinciden, cada consulta paga la distancia entre regiones.
+- La sesión se lee de las claims del token (`lib/supabase/session.ts`) y no con `auth.getUser()`, que hace una llamada de red a Auth en cada pantalla. La pantalla del proyecto lanza sus consultas en paralelo (2 rondas).
