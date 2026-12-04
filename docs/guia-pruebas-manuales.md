@@ -89,6 +89,14 @@ anota lo que falle (pantalla, qué hiciste, mensaje exacto). Con eso se corrige 
 3. La pantalla Hitos lista las actividades de duración 0 por fecha, con fecha actual, fecha en la última línea base, corrimiento en días hábiles (+ = más tarde) y estado: Cumplido, Atrasado (pendiente con fecha anterior a hoy), Pendiente o Sin fecha.
 4. Sin línea base, la columna de línea base muestra «—» y la pantalla lo avisa. Crea una línea base, mueve un hito (p. ej. con una restricción) y recalcula: debe aparecer «+N d».
 
+### Informe imprimible y plantilla de actividades (entrega 58)
+
+- [ ] En «Importar actividades desde CSV» aparece «Descargar plantilla»: baja `plantilla-actividades.csv`. Se abre en Excel en columnas (id, nombre, duracion, predecesoras) con 5 filas de ejemplo.
+- [ ] Borra las filas de ejemplo, escribe tus actividades (duración 0 = hito; predecesoras separadas por «|», por ejemplo `2|3SS+2`), guarda como CSV y cárgala: se importan actividades y dependencias; luego recalcula el cronograma.
+- [ ] Nueva pestaña «Informe» en el proyecto: resumen (ejecutado, planificado, desviación, terminadas, en curso, atrasadas), avance por grupo de la WBS, hitos, actividades atrasadas, próximos 14 días, detalle y espacio de observaciones y firmas.
+- [ ] «Imprimir o guardar como PDF» abre el diálogo del navegador; elige tamaño A4 y «Guardar como PDF». El PDF sale en fondo blanco, sin menús ni botones.
+- [ ] El resto de pantallas también se imprimen limpias (Ctrl+P): Cronograma, Gantt, Hitos, Calendario, RACI, WBS, Líneas base, Carga semanal. Los paneles plegados salen plegados: ábrelos antes de imprimir si quieres su contenido.
+
 ### Plegado de grupos WBS, secciones plegables y entregables (entrega 57)
 
 - [ ] En el cronograma, cada encabezado de grupo de la WBS tiene una flecha: al pulsarla se ocultan sus actividades y subgrupos; al volver a pulsarla se muestran. Plegar un grupo padre oculta también los hijos.

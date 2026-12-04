@@ -317,3 +317,40 @@ form.inline-form select{width:auto;min-width:130px;margin:0}
 form.inline-form button{margin:0;flex:none}
 @media(prefers-reduced-motion:reduce){.gtoggle::before{transition:none}}
 .panel .panel{background:var(--bg);margin:16px 0 0}.panel-body{overflow-x:auto}
+
+/* ---------- Informe imprimible ---------- */
+.report{max-width:960px}
+.rep-head h1{margin:2px 0 14px}
+.rep-kicker{margin:0;color:var(--muted);font-size:.875rem;font-weight:600}
+.rep-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 24px;margin:0;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.rep-meta dt{font-size:.8125rem;color:var(--muted)}.rep-meta dd{margin:0;font-weight:600}
+.rep-sec{margin-top:26px}
+.rep-sec h2{font-size:1.0625rem;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.rep-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:8px}
+.rep-kpis div{border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.rep-kpis strong{font-family:var(--font-title);font-size:1.25rem}
+.rep-kpis span{font-size:.8125rem;color:var(--muted)}
+.rep-table{width:100%;border-collapse:collapse;font-size:.875rem}
+.rep-table th,.rep-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.rep-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.rep-table tr.rep-grp th{background:var(--surface-2);font-weight:600}
+.rep-notes{height:90px;border:1px solid var(--field);border-radius:var(--radius-sm);margin-bottom:34px}
+.rep-sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.rep-sigs div{border-top:1px solid var(--fg);padding-top:6px;text-align:center;font-size:.8125rem;color:var(--muted);min-height:48px;display:flex;align-items:flex-end;justify-content:center}
+@media(max-width:700px){.rep-table{display:block;overflow-x:auto}.rep-sigs{grid-template-columns:1fr}}
+
+/* ---------- Impresión (todas las pantallas) ---------- */
+@page{size:A4;margin:14mm}
+@media print{
+  :root{--bg:#fff;--surface:#fff;--surface-2:#eef2f7;--line:#cbd5e1;--field:#94a3b8;--fg:#0f172a;--muted:#475569;--link:#1d4ed8;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c;--shadow:none}
+  html,body{background:#fff!important;color:#0f172a!important}
+  .sidebar,.topbar,.ptabs,.crumb,.no-print,.toolbar,.fold-bar,.menu-toggle,button,.gtoggle,summary::before{display:none!important}
+  .shell{display:block!important}.shell-main{margin:0!important;padding:0!important}
+  main{padding:0!important;max-width:none!important}
+  .card,.pulse,details.panel{box-shadow:none!important;background:#fff!important;break-inside:avoid}
+  table{break-inside:auto}tr{break-inside:avoid}thead{display:table-header-group}
+  .rep-sec{break-inside:avoid-page}.rep-break{break-inside:auto}.rep-sign{break-inside:avoid}
+  a{color:inherit!important;text-decoration:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.rep-table td.nw{white-space:nowrap}.rep-table .num{white-space:nowrap}

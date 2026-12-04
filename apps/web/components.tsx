@@ -89,7 +89,11 @@ export function ImportCsv({ projectId }: { projectId: string }) {
   }
   return (
     <div>
-      <label htmlFor="csv">Importar actividades (CSV: id, nombre, duracion, predecesoras)</label>
+      <p className="hint">
+        Columnas: <strong>id</strong>, <strong>nombre</strong>, <strong>duracion</strong> (días hábiles; 0 = hito) y <strong>predecesoras</strong> (opcional, separadas por «|»; por ejemplo «2|3SS+2»).{' '}
+        <a href="/api/plantillas/actividades" download>Descargar plantilla</a> y borra las filas de ejemplo antes de cargarla.
+      </p>
+      <label htmlFor="csv">Archivo CSV</label>
       <input id="csv" type="file" accept=".csv,text/csv" onChange={onFile} disabled={busy} />
       {msg && <p className="okmsg" role="status">{msg}</p>}
       {errors.length > 0 && (

@@ -11,6 +11,7 @@ export const PROJECT_TABS = [
   { key: 'wbs', label: 'WBS y entregables', path: '/wbs' },
   { key: 'requirements', label: 'Requisitos', path: '/requirements' },
   { key: 'baseline', label: 'Líneas base', path: '/baseline' },
+  { key: 'report', label: 'Informe', path: '/report' },
   { key: 'charter', label: 'Charter', path: '/charter' },
 ] as const;
 
