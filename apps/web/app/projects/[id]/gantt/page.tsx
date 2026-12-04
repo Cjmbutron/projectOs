@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { GanttChart } from '@/components/GanttChart';
 import { GanttEditor } from '@/components/GanttEditor';
@@ -6,6 +5,7 @@ import { formatDay, formatRange } from '@/lib/dates';
 import { UUID_RE } from '@/lib/http';
 import { layoutGantt, type DepType } from '@/lib/gantt/layout';
 import { createClient } from '@/lib/supabase/server';
+import { ProjectNav } from '@/components/ProjectNav';
 
 export default async function GanttPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -33,7 +33,7 @@ export default async function GanttPage({ params }: { params: Promise<{ id: stri
   const stale = sched && sched.computed_version !== sched.schedule_version;
   return (
     <main style={{ maxWidth: 'none' }}>
-      <p><Link href={`/projects/${id}`}>← {project.code} · {project.name}</Link></p>
+      <ProjectNav id={id} code={project.code} name={project.name} current="gantt" />
       <h1>Gantt</h1>
       {stale && <p className="err" role="status">El cronograma cambió desde el último cálculo: las fechas pueden estar desactualizadas. Recalcula desde el proyecto.</p>}
       {layout.bars.length === 0 ? (

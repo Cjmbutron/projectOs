@@ -1,9 +1,9 @@
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { messageFor } from '@/lib/errors';
 import { UUID_RE } from '@/lib/http';
 import { scopeErrorCode } from '@/lib/scope/wbs';
 import { createClient } from '@/lib/supabase/server';
+import { ProjectNav } from '@/components/ProjectNav';
 
 const STATUS = { proposed: 'Propuesto', approved: 'Aprobado', implemented: 'Implementado', verified: 'Verificado', rejected: 'Rechazado' } as const;
 const back = (project: string, error = '') => redirect(`/projects/${project}/requirements${error ? `?error=${error}` : ''}`);
@@ -89,7 +89,7 @@ export default async function RequirementsPage({ params, searchParams }: { param
   const covered = (reqs ?? []).filter((r) => r.deliverables > 0).length;
   return (
     <main>
-      <p><Link href={`/projects/${id}`}>← {project.code} · {project.name}</Link> · <Link href={`/projects/${id}/wbs`}>WBS y entregables</Link></p>
+      <ProjectNav id={id} code={project.code} name={project.name} current="requirements" />
       <h1>Requisitos y trazabilidad</h1>
       {sp.error && <p className="err" role="alert">{messageFor(sp.error)}</p>}
       <p style={{ color: 'var(--muted)', fontSize: '.9rem' }}>Aprobar, rechazar o reabrir un requisito lo hace el PM; el equipo líder registra y hace avanzar los ya aprobados.</p>
@@ -128,13 +128,12 @@ export default async function RequirementsPage({ params, searchParams }: { param
           </div>
         );
       })}
-      <form action={addRequirement} className="card">
-        <h2>Nuevo requisito</h2>
+      <details className="panel"><summary>Nuevo requisito</summary><div className="panel-body"><form action={addRequirement}>
         {hidden('project', id)}
         <label htmlFor="r-desc">Descripción</label><input id="r-desc" name="description" required maxLength={4000} />
         <label htmlFor="r-src">Origen (quién lo pidió)</label><input id="r-src" name="source" required maxLength={200} />
         <button>Agregar requisito</button>
-      </form>
+      </form></div></details>
     </main>
   );
 }

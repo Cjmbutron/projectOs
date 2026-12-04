@@ -1,10 +1,10 @@
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { messageFor } from '@/lib/errors';
 import { UUID_RE } from '@/lib/http';
 import { CHARTER_FIELDS, describeMissing, parseCharterForm, parseStakeholderForm, statusActions } from '@/lib/scope/charter';
 import { scopeErrorCode } from '@/lib/scope/wbs';
 import { createClient } from '@/lib/supabase/server';
+import { ProjectNav } from '@/components/ProjectNav';
 
 const back = (project: string, error = '') => redirect(`/projects/${project}/charter${error ? `?error=${error}` : ''}`);
 
@@ -88,7 +88,7 @@ export default async function CharterPage({ params, searchParams }: { params: Pr
   const hidden = (name: string, value: string) => <input type="hidden" name={name} value={value} />;
   return (
     <main>
-      <p><Link href={`/projects/${id}`}>← {project.code} · {project.name}</Link></p>
+      <ProjectNav id={id} code={project.code} name={project.name} current="charter" />
       <h1>Project Charter</h1>
       <p>Estado del proyecto: <strong>{STATUS_ES[project.status] ?? project.status}</strong></p>
       {sp.error && <p className="err" role="alert">{messageFor(sp.error)}</p>}

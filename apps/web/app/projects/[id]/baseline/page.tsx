@@ -6,6 +6,7 @@ import { messageFor } from '@/lib/errors';
 import { UUID_RE } from '@/lib/http';
 import { scopeErrorCode } from '@/lib/scope/wbs';
 import { createClient } from '@/lib/supabase/server';
+import { ProjectNav } from '@/components/ProjectNav';
 
 async function createBaseline(formData: FormData) {
   'use server';
@@ -54,16 +55,16 @@ export default async function BaselinePage({ params, searchParams }: { params: P
   }
   return (
     <main>
-      <p><Link href={`/projects/${id}`}>← {project.code} · {project.name}</Link></p>
+      <ProjectNav id={id} code={project.code} name={project.name} current="baseline" />
       <h1>Líneas base</h1>
       {sp.error && <p className="err" role="alert">{messageFor(sp.error)}</p>}
-      <form action={createBaseline} className="card">
+      <details className="panel"><summary>Crear línea base</summary><div className="panel-body"><form action={createBaseline}>
         <input type="hidden" name="project" value={id} />
         <label htmlFor="b-name">Nueva línea base (captura el cronograma calculado actual; no se puede modificar después)</label>
         <input id="b-name" name="name" required maxLength={120} placeholder="Ej.: Plan aprobado" />
         <button>Crear línea base</button>
-      </form>
-      {(baselines ?? []).length === 0 ? <p>Aún no hay líneas base.</p> : (
+      </form></div></details>
+      {(baselines ?? []).length === 0 ? <p className="empty">Aún no hay líneas base. Crea la primera cuando el plan esté aprobado.</p> : (
         <>
           <div className="card">
             <table><thead><tr><th>Versión</th><th>Nombre</th><th>Inicio</th><th>Fin</th><th>Capturada</th></tr></thead>

@@ -16,6 +16,8 @@ import { actLabel, DEP_TYPE_LABEL, depLabel, parseDependencyUpdate, parseOpen, p
 import { expandGroup, groupChoices, parseNodeValue } from '@/lib/schedule/group-deps';
 import { addNote, deleteNote, editNote } from './board/notes-actions';
 import { ActivityNotes } from '@/components/ActivityNotes';
+import { ProjectNav } from '@/components/ProjectNav';
+import { ProgressPulse } from '@/components/ProgressPulse';
 import { canAddNote, formatNoteDate, groupNotes, noteRights, wasEdited, type NoteContext, type NoteRow } from '@/lib/notes';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthUser } from '@/lib/supabase/session';
@@ -236,29 +238,50 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const stale = sched && sched.computed_version !== sched.schedule_version;
   return (
     <main>
-      <p><Link href="/projects">← Proyectos</Link></p>
-      <h1>{project.code} · {project.name}</h1>
-      <p><Link href={`/projects/${id}/charter`}>Charter →</Link> · <Link href={`/projects/${id}/gantt`}>Gantt →</Link> · <Link href={`/projects/${id}/board`}>Tablero →</Link> · <Link href={`/projects/${id}/milestones`}>Hitos →</Link> · <Link href={`/projects/${id}/calendar`}>Calendario →</Link> · <Link href={`/projects/${id}/baseline`}>Líneas base →</Link> · <Link href={`/projects/${id}/wbs`}>WBS y entregables →</Link> · <Link href={`/projects/${id}/requirements`}>Requisitos y trazabilidad →</Link> · <Link href={`/projects/${id}/raci`}>Matriz RACI →</Link></p>
+      <ProjectNav id={id} code={project.code} name={project.name} current="schedule" asHeading />
       {attention.length > 0 && <p className="err" role="status">Hitos con fecha límite en riesgo: {attention.map((r) => `${r.name} (límite ${formatDay(r.deadline)})`).join('; ')}. <Link href={`/projects/${id}/milestones`}>Ver hitos</Link></p>}
       {/^\d{1,4}$/.test(sp.grouped ?? '') && <p className="okmsg" role="status">Se crearon {sp.grouped} dependencia(s) desde/hacia el grupo{/^\d{1,4}$/.test(sp.skipped ?? '') && Number(sp.skipped) > 0 ? `; se omitieron ${sp.skipped} (ya relacionadas o con ciclo)` : ''}. Recalcula el cronograma.</p>}
       {sp.error && <p className="err" role="alert">{messageFor(sp.error === '42501' ? 'forbidden' : sp.error)}</p>}
-      <div className="card">
-        <form action={setStart} className="row">
+      <ProgressPulse actual={Number(project.progress_percent ?? 0)} planned={total.planned} devLabel={total.dev.label} devClass={total.dev.cls}
+        stats={[
+          { label: 'Actividades terminadas', value: `${total.done} de ${rows.length}` },
+          { label: 'Hitos con fecha en riesgo', value: String(attention.length), tone: attention.length > 0 ? 'danger' : 'ok' },
+          { label: 'Plan', value: sched?.computed_start ? formatRange(sched.computed_start, sched.computed_finish) : 'Sin calcular', hint: stale ? 'Desactualizado: recalcula' : undefined, tone: stale ? 'warn' : undefined, wide: true },
+        ]}
+        footer={<p className="hint pulse-foot">Ponderado por duración. El planificado usa los días hábiles del calendario del proyecto, {lastBase ? `sobre las fechas de la línea base v${lastBase.version}${lastBase.name ? ` «${lastBase.name}»` : ''}` : 'sobre el cronograma actual (aún no hay línea base)'}. Hoy: {formatDay(today)}.</p>} />
+      <div className="toolbar">
+        <form action={setStart}>
           <input type="hidden" name="project" value={id} />
           <div><label htmlFor="start">Fecha de inicio</label><input id="start" type="date" name="start" defaultValue={sched?.start_date ?? ''} /></div>
-          <button className="secondary">Guardar</button>
+          <button className="secondary">Guardar fecha</button>
         </form>
-        <p>Avance ejecutado: <strong>{Number(project.progress_percent ?? 0)} %</strong> · Avance planificado a hoy: <strong>{total.planned === null ? '—' : `${total.planned} %`}</strong> <span className={`badge ${total.dev.cls}`}>{total.dev.label}</span></p>
-        <p className="hint">Ponderado por duración. El planificado se calcula con días hábiles del calendario del proyecto, {lastBase ? `sobre las fechas de la línea base v${lastBase.version}${lastBase.name ? ` «${lastBase.name}»` : ''}` : 'sobre el cronograma actual (aún no hay línea base)'}. Hoy: {formatDay(today)}.</p>
-        <p>{sched?.computed_start ? `Plan: ${formatRange(sched.computed_start, sched.computed_finish)}` : 'Sin calcular.'}{stale ? ' (desactualizado)' : ''}</p>
+        <div className="grow" />
         <RecalcButton projectId={id} />
       </div>
-      <div className="card">
-        <table className="acts"><thead><tr><th>Actividad</th><th>Días</th><th>Inicio</th><th>Fin</th><th>Holgura</th><th>Plan.</th><th>Ejec.</th><th>Avance</th></tr></thead>
+      {canEditData === true && (
+        <details className="panel">
+          <summary>Agregar actividad</summary>
+          <div className="panel-body">
+            <form action={addActivity}>
+              <input type="hidden" name="project" value={id} />
+              <label htmlFor="name">Nombre</label><input id="name" name="name" required maxLength={200} />
+              <label htmlFor="duration">Duración (días hábiles)</label><input id="duration" name="duration" type="number" min={0} max={36500} defaultValue={1} />
+              <label className="check"><input type="checkbox" name="milestone" /> Es hito (duración 0)</label>
+              <label htmlFor="deadline">Fecha límite del hito (opcional, solo hitos)</label><input id="deadline" name="deadline" type="date" />
+              <label htmlFor="node">Grupo de la WBS (opcional)</label>
+              <select id="node" name="node" defaultValue=""><option value="">(ninguno)</option>
+                {sortedNodes.map((n) => <option key={n.id} value={n.id}>{n.code} {n.name}</option>)}</select>
+              <button>Agregar actividad</button>
+            </form>
+          </div>
+        </details>
+      )}
+      <div className="card flush">
+        <table className="acts"><thead><tr><th>Actividad</th><th className="num">Días</th><th>Inicio</th><th>Fin</th><th className="num">Holgura</th><th className="num">Plan.</th><th className="num">Ejec.</th><th>Avance</th></tr></thead>
           {groups.map((g) => { const t = summarize(g.all); return (
             <tbody key={g.key}>
               <tr className="grp"><th colSpan={5} scope="colgroup" style={{ paddingLeft: `${0.5 + g.depth * 1.25}rem` }}>{g.code ? `${g.code} · ` : ''}{g.name} <span className="hint">({g.all.length} actividad{g.all.length === 1 ? '' : 'es'}, {t.done} terminada{t.done === 1 ? '' : 's'})</span></th>
-                <th>{t.planned === null ? '—' : `${t.planned} %`}</th><th>{t.actual === null ? '—' : `${t.actual} %`}</th><th><span className={`badge ${t.dev.cls}`}>{t.dev.label}</span></th></tr>
+                <th className="num">{t.planned === null ? '—' : `${t.planned} %`}</th><th className="num">{t.actual === null ? '—' : `${t.actual} %`}</th><th><span className={`badge ${t.dev.cls}`}>{t.dev.label}</span></th></tr>
               {g.items.map((a) => (
                 <tr key={a.id} id={`act-${a.id}`} className={a.done ? 'done' : undefined}><td className={a.is_critical ? 'crit' : undefined} style={{ paddingLeft: `${0.5 + (g.depth + 1) * 1.25}rem` }}>{a.done && <span className="donemark">✓ </span>}{a.name}{a.done && <span className="sr-only"> (terminada)</span>}
                   <ActivityNotes projectId={id} activityId={a.id} activityName={a.name} canAdd={canAddNote(nctx)} open={sp.notes === a.id}
@@ -282,11 +305,12 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                         <button className="secondary">Guardar cambios</button>
                       </form>
                     </details>
-                  )}</td><td>{a.duration}</td>
-                  <td>{formatDay(a.early_start)}</td><td>{formatDay(a.early_finish)}</td><td>{a.total_float ?? '—'}</td>
-                  <td>{a.planned === null ? '—' : `${a.planned} %`}</td><td>{a.actual} %</td>
-                  <td>
-                    <span>{a.percent_complete ?? 0} % · {STATUS_LABEL[a.status as string] ?? a.status}</span>
+                  )}</td><td className="num" data-l="Días">{a.duration}</td>
+                  <td data-l="Inicio">{formatDay(a.early_start)}</td><td data-l="Fin">{formatDay(a.early_finish)}</td><td className="num" data-l="Holgura">{a.total_float ?? '—'}</td>
+                  <td className="num" data-l="Plan.">{a.planned === null ? '—' : `${a.planned} %`}</td><td className="num" data-l="Ejec.">{a.actual} %</td>
+                  <td className="avance">
+                    <span className="mbar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, Number(a.percent_complete ?? 0)))}%` }} /></span>
+                    <span className="avance-txt">{a.percent_complete ?? 0} % · {STATUS_LABEL[a.status as string] ?? a.status}</span>
                     {canReportProgress({ canEditSchedule: canEditData === true, userId: me, assigneeId: a.assignee_id }) && (
                       <form action={reportProgress} className="row" style={{ flexWrap: 'nowrap' }}>
                         <input type="hidden" name="project" value={id} /><input type="hidden" name="activity" value={a.id} />
@@ -304,7 +328,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               ))}
             </tbody>); })}
         </table>
-        {(acts ?? []).length === 0 && <p>Sin actividades.</p>}
+        {(acts ?? []).length === 0 && <p className="empty">Aún no hay actividades. Usa «Agregar actividad» o importa un CSV.</p>}
       </div>
       <div className="card">
         <h2>Recursos asignados</h2>
@@ -395,19 +419,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           );
         })}
       </div>
-      <div className="card"><ImportCsv projectId={id} /></div>
-      <form action={addActivity} className="card">
-        <h2>Nueva actividad</h2>
-        <input type="hidden" name="project" value={id} />
-        <label htmlFor="name">Nombre</label><input id="name" name="name" required maxLength={200} />
-        <label htmlFor="duration">Duración (días hábiles)</label><input id="duration" name="duration" type="number" min={0} max={36500} defaultValue={1} />
-        <label className="check"><input type="checkbox" name="milestone" /> Es hito (duración 0)</label>
-        <label htmlFor="deadline">Fecha límite del hito (opcional, solo hitos)</label><input id="deadline" name="deadline" type="date" />
-        <label htmlFor="node">Nodo de la WBS (opcional)</label>
-        <select id="node" name="node" defaultValue=""><option value="">(ninguno)</option>
-          {sortedNodes.map((n) => <option key={n.id} value={n.id}>{n.code} {n.name}</option>)}</select>
-        <button>Agregar</button>
-      </form>
+      <details className="panel"><summary>Importar actividades desde CSV</summary><div className="panel-body"><ImportCsv projectId={id} /></div></details>
     </main>
   );
 }

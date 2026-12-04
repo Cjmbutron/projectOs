@@ -1,9 +1,9 @@
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { messageFor } from '@/lib/errors';
 import { UUID_RE } from '@/lib/http';
 import { depthOf, indentTarget, orderNodes, outdentTarget, reorderTarget, scopeErrorCode, type WbsNode } from '@/lib/scope/wbs';
 import { createClient } from '@/lib/supabase/server';
+import { ProjectNav } from '@/components/ProjectNav';
 
 const back = (project: string, error = '') => redirect(`/projects/${project}/wbs${error ? `?error=${error}` : ''}`);
 const uuidOrNull = (v: FormDataEntryValue | null) => (typeof v === 'string' && UUID_RE.test(v) ? v : null);
@@ -104,7 +104,7 @@ export default async function WbsPage({ params, searchParams }: { params: Promis
   const hidden = <T extends string>(name: string, value: T) => <input type="hidden" name={name} value={value} />;
   return (
     <main>
-      <p><Link href={`/projects/${id}`}>← {project.code} · {project.name}</Link></p>
+      <ProjectNav id={id} code={project.code} name={project.name} current="wbs" />
       <h1>WBS y entregables</h1>
       {sp.error && <p className="err" role="alert">{messageFor(sp.error)}</p>}
       <div className="card">
@@ -137,14 +137,14 @@ export default async function WbsPage({ params, searchParams }: { params: Promis
               </tr>
             ))}</tbody></table>
         )}
-        <form action={addNode}>
+        <details className="panel"><summary>Agregar nodo</summary><div className="panel-body"><form action={addNode}>
           {hidden('project', id)}
           <label htmlFor="n-name">Nuevo nodo</label><input id="n-name" name="name" required maxLength={200} />
           <label htmlFor="n-parent">Dentro de</label>
           <select id="n-parent" name="parent" defaultValue=""><option value="">(raíz)</option>
             {nodes.map((n) => <option key={n.id} value={n.id}>{n.code} {n.name}</option>)}</select>
           <button>Agregar nodo</button>
-        </form>
+        </form></div></details>
       </div>
       <div className="card">
         <h2>Entregables</h2>
@@ -168,7 +168,7 @@ export default async function WbsPage({ params, searchParams }: { params: Promis
               </tr>
             ))}</tbody></table>
         )}
-        <form action={addDeliverable}>
+        <details className="panel"><summary>Agregar entregable</summary><div className="panel-body"><form action={addDeliverable}>
           {hidden('project', id)}
           <label htmlFor="d-name">Nuevo entregable</label><input id="d-name" name="name" required maxLength={200} />
           <label htmlFor="d-node">Nodo de la WBS</label>
@@ -176,7 +176,7 @@ export default async function WbsPage({ params, searchParams }: { params: Promis
             {nodes.map((n) => <option key={n.id} value={n.id}>{n.code} {n.name}</option>)}</select>
           <label htmlFor="d-crit">Criterios de aceptación</label><input id="d-crit" name="criteria" maxLength={4000} />
           <button>Agregar entregable</button>
-        </form>
+        </form></div></details>
       </div>
     </main>
   );

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { saveRow } from '@/app/projects/[id]/raci/actions';
 import { messageFor } from '@/lib/errors';
 import { CELL_LABEL, CELL_SHORT, CELL_VALUES, rowStatus, summarize, type CellValue } from '@/lib/raci';
+import { ProjectNav } from '@/components/ProjectNav';
 
 export interface RaciDeliverable { id: string; name: string; code: string | null; responsible: string | null }
 export interface RaciMember { id: string; name: string; role: string }
@@ -16,7 +17,7 @@ export function RaciView({ id, project, deliverables, members, cells, canEdit, c
   const saved = sp.saved && /^\d{1,3}$/.test(sp.saved) ? Number(sp.saved) : null;
   return (
     <main>
-      <p><Link href={`/projects/${id}`}>← {project.code} · {project.name}</Link> · <Link href={`/projects/${id}/wbs`}>WBS y entregables →</Link></p>
+      <ProjectNav id={id} code={project.code} name={project.name} current="raci" />
       <h1>Matriz RACI</h1>
       <p>Quién hace, aprueba, es consultado e informado en cada entregable. <strong>R</strong> Responsable (hace el trabajo) · <strong>A</strong> Aprobador (responde por el resultado; uno por entregable) · <strong>C</strong> Consultado · <strong>I</strong> Informado.</p>
       {closed && <p className="err" role="status">El proyecto está cerrado o cancelado: la matriz es de solo lectura.</p>}

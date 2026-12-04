@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { formatDay } from '@/lib/dates';
 import { notFound } from 'next/navigation';
 import { KanbanBoard, type Card } from '@/components/KanbanBoard';
@@ -12,6 +11,7 @@ import { getAuthUser } from '@/lib/supabase/session';
 import { moveCard } from './actions';
 import { addNote, deleteNote, editNote } from './notes-actions';
 import { canAddNote, formatNoteDate, groupNotes, noteRights, wasEdited, type NoteContext, type NoteRow } from '@/lib/notes';
+import { ProjectNav } from '@/components/ProjectNav';
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: process.env.APP_TIMEZONE || 'America/La_Paz' }).format(new Date());
 const LABEL = Object.fromEntries(COLUMNS.map((c) => [c.status, c.label]));
@@ -60,7 +60,7 @@ export default async function BoardPage({ params, searchParams }: { params: Prom
   });
   return (
     <main style={{ maxWidth: 'none' }}>
-      <p><Link href={`/projects/${id}`}>← {project.code} · {project.name}</Link></p>
+      <ProjectNav id={id} code={project.code} name={project.name} current="board" />
       <h1>Tablero</h1>
       <p className="legend">Cada actividad está en la columna de su estado. Arrastra una tarjeta o usa «Mover» para cambiarla. Cada tarjeta tiene sus notas para el equipo. «En curso» registra 1 % (o 99 % si venía de Terminada): ajusta el porcentaje real en la pantalla del proyecto.</p>
       {sp.error && <p className="err" role="alert">{messageFor(sp.error)}</p>}

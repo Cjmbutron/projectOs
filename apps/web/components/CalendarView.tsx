@@ -3,6 +3,7 @@ import { formatDay } from '@/lib/dates';
 import { addDays, addSuggested, copyFromProject, removeDay } from '@/app/projects/[id]/calendar/actions';
 import { MAX_RANGE_DAYS, planDays, suggestedHolidays, weekdayLabel } from '@/lib/calendar';
 import { messageFor } from '@/lib/errors';
+import { ProjectNav } from '@/components/ProjectNav';
 
 export interface CalendarDay { id: string; day: string; kind: 'holiday' | 'working'; name: string | null }
 export interface CalendarViewProps {
@@ -19,7 +20,7 @@ export function CalendarView({ id, project, year, days, weekdays, canEdit, close
   const holidays = days.filter((d) => d.kind === 'holiday').length;
   return (
     <main>
-      <p><Link href={`/projects/${id}`}>← {project.code} · {project.name}</Link></p>
+      <ProjectNav id={id} code={project.code} name={project.name} current="calendar" />
       <h1>Calendario</h1>
       <p>Feriados y días trabajados excepcionales. El cronograma los usa al calcular fechas, atrasos y la carga de recursos.</p>
       {closed && <p className="err" role="status">El proyecto está cerrado o cancelado: el calendario es de solo lectura.</p>}
@@ -65,8 +66,7 @@ export function CalendarView({ id, project, year, days, weekdays, canEdit, close
       {canEdit && (
         <>
           {sources.length > 0 && (
-            <form action={copyFromProject} className="card">
-              <h2>Copiar de otro proyecto</h2>
+            <details className="panel"><summary>Copiar de otro proyecto</summary><div className="panel-body"><form action={copyFromProject}>
               <p className="hint">Trae los feriados y días trabajados de otro proyecto de la organización. No repite lo que ya tienes ni lo que no cambia nada con tu semana laboral.</p>
               <input type="hidden" name="project" value={id} />
               <div className="grid2">
@@ -76,10 +76,9 @@ export function CalendarView({ id, project, year, days, weekdays, canEdit, close
                   <select id="cp-scope" name="scope" defaultValue={String(year)}><option value={String(year)}>Solo {year}</option><option value="all">Todos los años</option></select></div>
               </div>
               <button className="secondary">Copiar calendario</button>
-            </form>
+            </form></div></details>
           )}
-          <form action={addDays} className="card">
-            <h2>Agregar un día o un rango</h2>
+          <details className="panel"><summary>Agregar un día o un rango</summary><div className="panel-body"><form action={addDays}>
             <input type="hidden" name="project" value={id} />
             <div className="grid2">
               <div><label htmlFor="start">Desde</label><input id="start" name="start" type="date" required /></div>
@@ -93,10 +92,9 @@ export function CalendarView({ id, project, year, days, weekdays, canEdit, close
             </div>
             <p className="hint">Hasta {MAX_RANGE_DAYS} días por vez. Solo se guardan los días que cambian algo: un feriado en sábado o domingo no se guarda porque ya no se trabaja.</p>
             <button>Agregar</button>
-          </form>
+          </form></div></details>
 
-          <form action={addSuggested} className="card">
-            <h2>Feriados nacionales de Bolivia sugeridos para {year}</h2>
+          <details className="panel"><summary>Feriados nacionales de Bolivia sugeridos para {year}</summary><div className="panel-body"><form action={addSuggested}>
             <p className="hint">Son una ayuda, no una fuente oficial: el gobierno traslada o agrega días por decreto cada año{year === 2026 ? ' (para 2026 se aplicó el DS 5521)' : ''}. Revisa y corrige cada fecha antes de guardar. Los feriados departamentales o de tu ciudad se agregan arriba.</p>
             <input type="hidden" name="project" value={id} /><input type="hidden" name="year" value={year} />
             <div className="sug">
@@ -114,7 +112,7 @@ export function CalendarView({ id, project, year, days, weekdays, canEdit, close
               })}
             </div>
             <button>Guardar los marcados</button>
-          </form>
+          </form></div></details>
         </>
       )}
     </main>

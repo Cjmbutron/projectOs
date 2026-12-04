@@ -5,6 +5,7 @@ import { UUID_RE } from '@/lib/http';
 import { DEADLINE_LABEL, deadlineMargin, deadlineState, formatMargin, formatShift, MILESTONE_LABEL, milestoneState, needsAttention, workingDaysBetween } from '@/lib/milestones';
 import { makeCalendar } from '@/lib/planned';
 import { createClient } from '@/lib/supabase/server';
+import { ProjectNav } from '@/components/ProjectNav';
 
 export default async function MilestonesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -31,7 +32,7 @@ export default async function MilestonesPage({ params }: { params: Promise<{ id:
   const count = (s: string) => rows.filter((r) => r.state === s).length;
   return (
     <main>
-      <p><Link href={`/projects/${id}`}>← {project.code} · {project.name}</Link></p>
+      <ProjectNav id={id} code={project.code} name={project.name} current="milestones" />
       <h1>Hitos</h1>
       <p className="hint">Un hito es una actividad de duración 0 (se crea o edita con la casilla «Es hito»). Hoy: {formatDay(today)}. {base ? `Comparado con la línea base v${base.version}${base.name ? ` «${base.name}»` : ''}.` : 'Aún no hay línea base: crea una para medir el corrimiento.'}</p>
       <div className="kpis">

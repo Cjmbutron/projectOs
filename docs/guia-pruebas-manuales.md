@@ -49,11 +49,72 @@ anota lo que falle (pantalla, qué hiciste, mensaje exacto). Con eso se corrige 
 3. Se omiten las ya relacionadas, las que crearían un ciclo y la propia actividad. Un grupo sin ninguna relacionable no aparece en la lista.
 4. Las dependencias creadas son normales (se pueden editar o quitar una a una). Si luego agregas actividades al grupo, no se relacionan solas: vuelve a agregar el grupo. Recalcula el cronograma.
 
+### Rendimiento de pantallas, segunda parte (entrega 52)
+1. Sin cambios visibles en la matriz RACI, Recursos y Carga semanal: solo cargan sus consultas a la vez.
+2. Sin sesión te sigue llevando a «login»; sin organización, a «onboarding»; un proyecto inexistente, a «no encontrado».
+
+### Rendimiento de pantallas (entrega 51)
+1. Sin cambios visibles: Gantt, Líneas base, Tablero y la lista de Proyectos muestran lo mismo que antes.
+2. Las consultas independientes salen a la vez (antes iban una tras otra), así que cada carga y cada redirección tras guardar debe sentirse más ágil, sobre todo si hay distancia entre las regiones de Vercel y Supabase.
+3. Un proyecto que no existe o que no puedes ver sigue mostrando «no encontrado»; una organización sin proyectos sigue llevando a «onboarding».
+
+### Notas en la lista de actividades (entrega 50) — `/projects/<id>`
+1. Bajo el nombre de cada actividad aparece «Notas (N)» (si hay notas o puedes escribir). Son las mismas notas del tablero: lo que escribes aquí se ve en la tarjeta y al revés.
+2. Agrega, edita y borra una nota: al guardar vuelves a esta pantalla, a la fila de esa actividad, con sus notas abiertas. Las reglas no cambian: escriben PM, líder técnico y colaborador; cada quien edita y borra las suyas; PM y líder técnico borran cualquiera; proyecto cerrado es solo lectura.
+3. En el tablero, las notas siguen volviendo al tablero.
+
+### Copiar el calendario de otro proyecto (entrega 49) — `/projects/<id>/calendar`
+1. Con permiso de edición y al menos otro proyecto en la organización, aparece la tarjeta «Copiar de otro proyecto».
+2. Elige el origen y «Solo {año}» o «Todos los años» y pulsa «Copiar calendario»: se agregan los feriados y días trabajados que no estén ya y que cambien algo con tu semana laboral (mismas reglas que al agregar a mano). El aviso verde dice cuántos se agregaron, cuántos ya estaban y cuántos no cambian nada.
+3. Los nombres se conservan. Repetir la copia no duplica nada («Se agregó 0 día(s)»).
+4. Solo se ofrecen proyectos de tu organización; un proyecto cerrado deja el calendario de solo lectura. Tras copiar, recalcula el cronograma desde la pantalla del proyecto.
+
+### Gantt: avance y terminadas (entrega 48) — `/projects/<id>/gantt`
+1. Las barras de actividades al 100 % y los hitos cumplidos se ven en verde.
+2. Las actividades con avance parcial muestran una franja clara en la parte inferior de la barra, proporcional al % ejecutado.
+3. Al pasar el puntero sobre una barra, el texto indica fechas «Mié-25/11/26», el % y si está terminada.
+4. Arrastra el borde derecho de una barra con avance: la franja se ajusta mientras arrastras y vuelve a su sitio al soltar o cancelar.
+5. La leyenda incluye «Terminada» y «Avance». La tabla y el plan usan el formato de fecha nuevo.
+
+### Fecha límite de los hitos (entrega 47) — requiere aplicar la migración 3000
+1. Aplica la migración: `scripts/apply-migrations.sh` (agrega la columna `deadline` en actividades).
+2. «Nueva actividad» y «Editar» tienen «Fecha límite del hito (opcional)». Solo se guarda en hitos (duración 0); en una tarea se descarta. Si conviertes un hito en tarea, la fecha límite se borra.
+3. Pantalla Hitos: columnas «Fecha límite» y «Margen» (días hábiles entre la fecha calculada y el límite) y la tarjeta «Con límite en riesgo». Estados: Vencido (hoy pasó el límite sin cumplirse), Calculado fuera de plazo (el cronograma lo ubica después del límite), Dentro del plazo, Cumplido a tiempo / tarde.
+4. Pantalla del proyecto: un aviso rojo lista los hitos vencidos o fuera de plazo, con enlace a Hitos.
+5. Cambiar la fecha límite no marca el cronograma como desactualizado (no lo mueve). Solo quien edita el cronograma puede cambiarla.
+
 ### Hitos (entrega 41) — casilla «Es hito» y `/projects/<id>/milestones` (enlace «Hitos →»)
 1. «Nueva actividad» y «Editar» tienen la casilla «Es hito»: al marcarla, la duración queda en 0 aunque escribas otra. Desmarcar un hito exige escribir una duración mayor que 0.
 2. Un hito solo admite avance 0 % o 100 % («Pendiente»/«Cumplido»). Convertir en hito una actividad con avance entre 1 y 99 % debe ser rechazado.
 3. La pantalla Hitos lista las actividades de duración 0 por fecha, con fecha actual, fecha en la última línea base, corrimiento en días hábiles (+ = más tarde) y estado: Cumplido, Atrasado (pendiente con fecha anterior a hoy), Pendiente o Sin fecha.
 4. Sin línea base, la columna de línea base muestra «—» y la pantalla lo avisa. Crea una línea base, mueve un hito (p. ej. con una restricción) y recalcula: debe aparecer «+N d».
+
+### Pulido de WBS, Requisitos, Líneas base y Calendario (entrega 55)
+
+- [ ] WBS y entregables: «Agregar nodo» y «Agregar entregable» están plegados bajo sus tablas; se abren con un clic y siguen funcionando igual.
+- [ ] Requisitos: «Nuevo requisito» está plegado al final de la lista.
+- [ ] Líneas base: «Crear línea base» está plegado arriba; sin líneas base aparece un mensaje que invita a crear la primera.
+- [ ] Calendario: «Copiar de otro proyecto», «Agregar un día o un rango» y «Feriados nacionales de Bolivia sugeridos» están plegados; la tabla del año queda a la vista.
+- [ ] En cada una, abrir el panel, guardar y comprobar que el resultado es el mismo de antes del rediseño.
+
+### Rediseño del resto de pantallas (entrega 54) — Proyectos, Mis actividades, Recursos, Carga semanal, acceso
+
+- [ ] Proyectos: título con el nombre de la organización, indicadores, insignias de salud, estado en español («En ejecución», «En pausa»…) y mini barra de avance; «Nuevo proyecto» y «Umbrales de salud» están plegados (si falla al crear, el panel se abre con el error).
+- [ ] Mis actividades: cada proyecto es un bloque con su tabla, mini barra de avance y plazo vencido en rojo; el botón para mostrar u ocultar terminadas está arriba a la derecha.
+- [ ] Recursos: botón «Ver carga semanal»; «Registrar ausencia o vacaciones» y «Nuevo recurso» están plegados.
+- [ ] Carga semanal: «Anterior/Siguiente» y las semanas (4, 8, 12, 26) se muestran como segmentos; el aviso de sobreasignación sale en verde o rojo.
+- [ ] Iniciar sesión, Crear cuenta y Crear organización: tarjeta centrada con marca; en celular ocupa todo el ancho.
+- [ ] En celular las tablas de Proyectos y Mis actividades se apilan como tarjetas.
+
+### Rediseño de la pantalla del proyecto (entrega 53) — todas las pantallas de `/projects/<id>/…`
+
+- [ ] Arriba de cada pantalla del proyecto aparece el nombre con su código y una fila de pestañas (Cronograma, Gantt, Tablero, Hitos, Calendario, RACI, WBS y entregables, Requisitos, Líneas base, Charter); la pestaña actual está subrayada y se puede cambiar de sección con un clic.
+- [ ] En el Cronograma, el resumen muestra el avance ejecutado grande, el planificado a hoy, la insignia de desviación y una barra: el relleno es lo ejecutado y la marca «Plan» es dónde debería ir hoy.
+- [ ] Debajo de la barra: actividades terminadas («X de Y»), hitos con fecha en riesgo y el rango del plan (con aviso si está desactualizado).
+- [ ] «Agregar actividad» y «Importar actividades desde CSV» están plegados; se abren con un clic. «Agregar actividad» solo aparece si puedes editar el cronograma.
+- [ ] En la tabla, cada actividad tiene una mini barra de avance (verde si está terminada); los títulos de columna ya no van en mayúsculas.
+- [ ] En el celular (ancho ~390 px) las filas se apilan como tarjetas, sin scroll horizontal; las pestañas se desplazan de lado.
+- [ ] Con el teclado (Tab) se ve el foco en pestañas, botones y campos.
 
 ### Lista de actividades: grupos, fechas y avance (entrega 39) — `/projects/<id>`
 1. Las actividades aparecen agrupadas por nodo de la WBS (orden 1, 1.2, 1.10…), con una fila de grupo que muestra cuántas actividades hay, cuántas terminadas y su avance planificado/ejecutado. Las que no tienen nodo van al final en «Sin grupo de la WBS».

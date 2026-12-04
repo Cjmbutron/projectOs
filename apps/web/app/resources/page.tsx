@@ -7,6 +7,7 @@ import { formatHours, KIND_LABEL, type ResourceKind } from '@/lib/resources';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthUser } from '@/lib/supabase/session';
 import { addAbsence, createResource, deleteAbsence, deleteResource, updateResource } from './actions';
+import { PageHead } from '@/components/PageHead';
 
 export default async function Resources({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams;
@@ -35,8 +36,7 @@ export default async function Resources({ searchParams }: { searchParams: Promis
   const manage = canManage === true;
   return (
     <main>
-      <p className="row"><Link href="/projects">← Proyectos</Link><Link href="/resources/load">Carga semanal →</Link></p>
-      <h1>Recursos — {org.name}</h1>
+      <PageHead title="Recursos" sub={org.name} actions={<Link className="linkbtn" href="/resources/load">Ver carga semanal</Link>} />
       {sp.error && <p className="err" role="alert">{messageFor(sp.error)}</p>}
       <div className="card">
         {(rows ?? []).length === 0 ? <p>Aún no hay recursos.{manage ? ' Crea el primero abajo.' : ''}</p> : (
@@ -98,8 +98,7 @@ export default async function Resources({ searchParams }: { searchParams: Promis
         <p style={{ color: 'var(--muted)' }}>Cada día hábil de ausencia resta la capacidad diaria del recurso en la carga semanal. No mueve actividades: si hay trabajo asignado esos días, la semana aparece sobreasignada.</p>
       </div>
       {manage && (rows ?? []).some((r) => r.active) && (
-        <form action={addAbsence} className="card">
-          <h2>Nueva ausencia</h2>
+        <details className="panel"><summary>Registrar ausencia o vacaciones</summary><div className="panel-body"><form action={addAbsence}>
           <input type="hidden" name="org" value={org.id} />
           <label htmlFor="abs_resource">Recurso</label>
           <select id="abs_resource" name="resource" required>{(rows ?? []).filter((r) => r.active).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
@@ -107,11 +106,10 @@ export default async function Resources({ searchParams }: { searchParams: Promis
           <label htmlFor="abs_end">Hasta (inclusive)</label><input id="abs_end" name="end" type="date" required />
           <label htmlFor="abs_reason">Motivo (opcional)</label><input id="abs_reason" name="reason" maxLength={200} />
           <button>Registrar ausencia</button>
-        </form>
+        </form></div></details>
       )}
       {manage ? (
-        <form action={createResource} className="card">
-          <h2>Nuevo recurso</h2>
+        <details className="panel"><summary>Nuevo recurso</summary><div className="panel-body"><form action={createResource}>
           <input type="hidden" name="org" value={org.id} />
           <label htmlFor="name">Nombre</label><input id="name" name="name" required maxLength={120} />
           <label htmlFor="kind">Tipo</label>
@@ -121,7 +119,7 @@ export default async function Resources({ searchParams }: { searchParams: Promis
           <label htmlFor="user">Miembro vinculado (solo personas, opcional)</label>
           <select id="user" name="user"><option value="">Sin miembro</option>{members.filter((m) => !linkedTo.has(m.id)).map((m) => <option key={m.id} value={m.id}>{m.display_name}</option>)}</select>
           <button>Crear recurso</button>
-        </form>
+        </form></div></details>
       ) : <p style={{ color: 'var(--muted)' }}>Solo owner, administradores y Project Managers pueden crear o editar recursos.</p>}
     </main>
   );

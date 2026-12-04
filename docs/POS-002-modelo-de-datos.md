@@ -115,6 +115,7 @@
 | `created_at` | timestamp with time zone | no | `now()` |
 | `updated_at` | timestamp with time zone | no | `now()` |
 | `wbs_node_id` | uuid | sí |  |
+| `deadline` | date | sí |  |
 
 ### `activity_constraints`
 

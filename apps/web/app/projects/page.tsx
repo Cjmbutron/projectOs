@@ -5,6 +5,8 @@ import { messageFor } from '@/lib/errors';
 import { countOverdue, projectKpis } from '@/lib/kpis';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthUser } from '@/lib/supabase/session';
+import { PageHead } from '@/components/PageHead';
+import { projectStatusLabel } from '@/lib/project-status';
 
 async function createProject(formData: FormData) {
   'use server';
@@ -55,7 +57,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const kpis = projectKpis(projects ?? [], overdueMine);
   return (
     <main>
-      <h1>Proyectos — {orgs[0].name}</h1>
+      <PageHead title="Proyectos" sub={orgs[0].name} />
       <section className="kpis" aria-label="Indicadores">
         {kpis.map((k) => (
           <div key={k.key} className={`kpi kpi-${k.tone}`}>
@@ -66,30 +68,28 @@ export default async function Projects({ searchParams }: { searchParams: Promise
         ))}
       </section>
       {projects && projects.length > 0 && (
-        <p className="legend">
+        <p className="chips">
           {(['green', 'amber', 'red', 'unknown'] as const).map((h) => (
             <span key={h} className={HEALTH_BADGE[h]}>{HEALTH_LABEL[h]}: {summarizeHealth(projects).counts[h]}</span>
           ))}
         </p>
       )}
-      <div className="card">
+      <div className="card flush">
         {projects && projects.length > 0 ? (
-          <table><thead><tr><th>Código</th><th>Nombre</th><th>Estado</th><th>Salud</th><th>Avance</th></tr></thead>
+          <table className="acts"><thead><tr><th>Código</th><th>Nombre</th><th>Estado</th><th>Salud</th><th className="avance">Avance</th></tr></thead>
             <tbody>{projects.map((p) => (
-              <tr key={p.id}><td>{p.code}</td><td><Link href={`/projects/${p.id}`}>{p.name}</Link></td><td>{p.status}</td><td>{isHealth(p.health) ? <span className={HEALTH_BADGE[p.health]}>{HEALTH_LABEL[p.health]}</span> : '—'}</td><td>{Number(p.progress_percent ?? 0)} %</td></tr>
+              <tr key={p.id}><td data-l="Código">{p.code}</td><td><Link href={`/projects/${p.id}`}>{p.name}</Link></td><td data-l="Estado">{projectStatusLabel(p.status)}</td><td data-l="Salud">{isHealth(p.health) ? <span className={HEALTH_BADGE[p.health]}>{HEALTH_LABEL[p.health]}</span> : '—'}</td><td className="avance"><span className="mbar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, Number(p.progress_percent ?? 0)))}%` }} /></span><span className="avance-txt">{Number(p.progress_percent ?? 0)} %</span></td></tr>
             ))}</tbody></table>
-        ) : <p>Aún no hay proyectos.</p>}
+        ) : <p className="empty">Aún no hay proyectos. Crea el primero con «Nuevo proyecto».</p>}
       </div>
-      <form action={createProject} className="card">
-        <h2>Nuevo proyecto</h2>
+      <details className="panel" open={!!sp.error}><summary>Nuevo proyecto</summary><div className="panel-body"><form action={createProject}>
         <input type="hidden" name="org" value={orgs[0].id} />
         <label htmlFor="code">Código</label><input id="code" name="code" required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9._-]*" />
         <label htmlFor="name">Nombre</label><input id="name" name="name" required maxLength={200} />
         <button>Crear proyecto</button>
         {sp.error && <p className="err" role="alert">{messageFor(sp.error)}</p>}
-      </form>
-      <form action={saveThresholds} className="card">
-        <h2>Umbrales de salud</h2>
+      </form></div></details>
+      <details className="panel"><summary>Umbrales de salud</summary><div className="panel-body"><form action={saveThresholds}>
         <p style={{ color: 'var(--muted)', fontSize: '.9rem' }}>
           Atraso del fin del proyecto respecto de la última línea base, en días laborables: verde hasta el primer umbral,
           ámbar hasta el segundo, rojo por encima. Sin línea base o sin fechas calculadas: «Sin datos».
@@ -98,7 +98,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
         <label htmlFor="amber">Verde hasta (días)</label><input id="amber" name="amber" type="number" min={0} max={3650} defaultValue={orgs[0].health_amber_days} required />
         <label htmlFor="red">Ámbar hasta (días)</label><input id="red" name="red" type="number" min={0} max={3650} defaultValue={orgs[0].health_red_days} required />
         <button>Guardar umbrales</button>
-      </form>
+      </form></div></details>
     </main>
   );
 }
