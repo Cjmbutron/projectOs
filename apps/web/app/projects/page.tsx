@@ -39,11 +39,13 @@ async function saveThresholds(formData: FormData) {
 export default async function Projects({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: orgs } = await supabase.from('organizations').select('id,name,health_amber_days,health_red_days').order('name');
+  // Organizaciones, proyectos y sesión salen a la vez; solo «mis actividades» espera a saber quién es la persona.
+  const [{ data: orgs }, { data: projects }, { data: auth }] = await Promise.all([
+    supabase.from('organizations').select('id,name,health_amber_days,health_red_days').order('name'),
+    supabase.from('projects').select('id,code,name,status,health,progress_percent,organization_id').is('deleted_at', null).order('code'),
+    getAuthUser(supabase),
+  ]);
   if (!orgs || orgs.length === 0) redirect('/onboarding');
-  const { data: projects } = await supabase
-    .from('projects').select('id,code,name,status,health,progress_percent,organization_id').is('deleted_at', null).order('code');
-  const { data: auth } = await getAuthUser(supabase);
   const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: process.env.APP_TIMEZONE || 'America/La_Paz' }).format(new Date());
   let overdueMine: number | null = null;
   if (auth.user) {
