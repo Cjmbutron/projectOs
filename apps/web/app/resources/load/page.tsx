@@ -13,9 +13,8 @@ function todayIso(): string {
 export default async function LoadPage({ searchParams }: { searchParams: Promise<{ from?: string; weeks?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: auth } = await getAuthUser(supabase);
+  const [{ data: auth }, { data: orgs }] = await Promise.all([getAuthUser(supabase), supabase.from('organizations').select('id,name').order('name')]);
   if (!auth.user) redirect('/login');
-  const { data: orgs } = await supabase.from('organizations').select('id,name').order('name');
   if (!orgs?.length) redirect('/onboarding');
   const org = orgs[0];
   const { from, weeks, to } = parseLoadParams(sp, todayIso());

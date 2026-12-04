@@ -19,15 +19,15 @@ export default async function RaciPage({ params, searchParams }: { params: Promi
   if (!UUID_RE.test(id)) notFound();
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: project } = await supabase.from('projects').select('id,code,name,status').eq('id', id).maybeSingle();
-  if (!project) notFound();
-  const [{ data: canEditData }, { data: dels }, { data: nodes }, { data: mem }, { data: raci }] = await Promise.all([
+  const [{ data: project }, { data: canEditData }, { data: dels }, { data: nodes }, { data: mem }, { data: raci }] = await Promise.all([
+    supabase.from('projects').select('id,code,name,status').eq('id', id).maybeSingle(),
     supabase.rpc('can_edit_scope', { p_project: id }),
     supabase.from('deliverables').select('id,name,wbs_node_id,responsible_id').eq('project_id', id),
     supabase.from('wbs_nodes').select('id,code').eq('project_id', id),
     supabase.from('project_members').select('user_id,role:roles(name)').eq('project_id', id),
     supabase.from('raci_assignments').select('deliverable_id,user_id,role').eq('project_id', id),
   ]);
+  if (!project) notFound();
   const userIds = [...new Set([...(mem ?? []).map((m) => m.user_id as string), ...(dels ?? []).map((d) => d.responsible_id as string | null).filter((x): x is string => !!x)])];
   const { data: profs } = userIds.length ? await supabase.from('profiles').select('id,display_name').in('id', userIds) : { data: [] as { id: string; display_name: string }[] };
   const names = new Map((profs ?? []).map((p) => [p.id, p.display_name]));

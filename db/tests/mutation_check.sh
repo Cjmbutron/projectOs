@@ -480,6 +480,13 @@ mutate "notas: sin auditoría" 2900_activity_notes.sql \
   for each row execute function private.audit_trigger();" ""
 mutate "notas: la interfaz siempre ofrece escribir" 2900_activity_notes.sql \
   "as \$\$ select coalesce(private.can_write_notes(p_project), false) \$\$;" "as \$\$ select true \$\$;"
+mutate "fecha límite: admite tareas (sin la restricción de hito)" 3000_milestone_deadline.sql \
+  "alter table public.activities add constraint activities_deadline_only_milestone
+  check (deadline is null or duration = 0);" ""
+mutate "fecha límite: no se puede actualizar (sin permiso de columna)" 3000_milestone_deadline.sql \
+  "grant update (deadline) on public.activities to authenticated;" ""
+mutate "fecha límite: no se puede crear con ella (sin permiso de columna)" 3000_milestone_deadline.sql \
+  "grant insert (deadline) on public.activities to authenticated;" ""
 echo "----"
 echo "Mutaciones: $total · sobrevivientes: $survivors"
 [ "$survivors" -eq 0 ]

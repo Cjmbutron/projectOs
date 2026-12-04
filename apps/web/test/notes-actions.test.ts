@@ -89,3 +89,19 @@ describe('deleteNote', () => {
   });
   it('id de nota inválido', async () => expect(await run(deleteNote, { project: P, note: 'x' })).toContain('error=invalid_note'));
 });
+
+describe('volver a la pantalla de origen (from=project)', () => {
+  it('agregar vuelve a la lista del proyecto, a la fila de la actividad', async () => {
+    expect(await run(addNote, { project: P, activity: A, body: 'Hola', from: 'project' })).toBe(`/projects/${P}?notes=${A}#act-${A}`);
+  });
+  it('editar y borrar también', async () => {
+    expect(await run(editNote, { project: P, note: N, activity: A, body: 'Nuevo', from: 'project' })).toBe(`/projects/${P}?notes=${A}#act-${A}`);
+    expect(await run(deleteNote, { project: P, note: N, activity: A, from: 'project' })).toBe(`/projects/${P}?notes=${A}#act-${A}`);
+  });
+  it('un error conserva el origen', async () => {
+    expect(await run(addNote, { project: P, activity: A, body: '   ', from: 'project' })).toBe(`/projects/${P}?notes=${A}&error=invalid_note#act-${A}`);
+  });
+  it('un valor raro de «from» cae al tablero', async () => {
+    expect(await run(addNote, { project: P, activity: A, body: 'Hola', from: 'otro' })).toBe(`/projects/${P}/board?notes=${A}#card-${A}`);
+  });
+});

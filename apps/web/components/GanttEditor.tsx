@@ -39,6 +39,7 @@ export function GanttEditor({ layout, projectId, calendar }: { layout: GanttLayo
     g.removeAttribute('transform');
     if (!bar) return;
     g.querySelector('rect.g-bar')?.setAttribute('width', String(bar.width));
+    g.querySelector('rect.g-progress')?.setAttribute('width', String((bar.width * bar.percent) / 100));
     g.querySelector('.g-handle')?.setAttribute('x', String(bar.x + bar.width - 5));
     g.querySelector('text')?.setAttribute('x', String(bar.x + bar.width + 6));
   };
@@ -49,6 +50,7 @@ export function GanttEditor({ layout, projectId, calendar }: { layout: GanttLayo
     if (a.mode === 'move') return a.g.setAttribute('transform', a.days ? `translate(${a.days * px},0)` : '');
     const w = Math.max(px * 0.5, bar.width + a.days * px);
     a.g.querySelector('rect.g-bar')?.setAttribute('width', String(w));
+    a.g.querySelector('rect.g-progress')?.setAttribute('width', String((w * bar.percent) / 100));
     a.g.querySelector('.g-handle')?.setAttribute('x', String(bar.x + w - 5));
     a.g.querySelector('text')?.setAttribute('x', String(bar.x + w + 6));
   };

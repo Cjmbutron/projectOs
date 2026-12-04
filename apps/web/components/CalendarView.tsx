@@ -1,18 +1,18 @@
 import Link from 'next/link';
 import { formatDay } from '@/lib/dates';
-import { addDays, addSuggested, removeDay } from '@/app/projects/[id]/calendar/actions';
+import { addDays, addSuggested, copyFromProject, removeDay } from '@/app/projects/[id]/calendar/actions';
 import { MAX_RANGE_DAYS, planDays, suggestedHolidays, weekdayLabel } from '@/lib/calendar';
 import { messageFor } from '@/lib/errors';
 
 export interface CalendarDay { id: string; day: string; kind: 'holiday' | 'working'; name: string | null }
 export interface CalendarViewProps {
   id: string; project: { code: string; name: string }; year: number; days: CalendarDay[]; weekdays: number[];
-  canEdit: boolean; closed: boolean; stale: boolean;
+  canEdit: boolean; closed: boolean; stale: boolean; sources: { id: string; code: string; name: string }[];
   sp: { error?: string; added?: string; noeffect?: string; existing?: string; removed?: string };
 }
 const num = (v?: string) => (v && /^\d{1,4}$/.test(v) ? Number(v) : null);
 
-export function CalendarView({ id, project, year, days, weekdays, canEdit, closed, stale, sp }: CalendarViewProps) {
+export function CalendarView({ id, project, year, days, weekdays, canEdit, closed, stale, sources, sp }: CalendarViewProps) {
   const have = new Set(days.map((d) => d.day));
   const suggestions = suggestedHolidays(year);
   const added = num(sp.added);
@@ -64,6 +64,20 @@ export function CalendarView({ id, project, year, days, weekdays, canEdit, close
 
       {canEdit && (
         <>
+          {sources.length > 0 && (
+            <form action={copyFromProject} className="card">
+              <h2>Copiar de otro proyecto</h2>
+              <p className="hint">Trae los feriados y días trabajados de otro proyecto de la organización. No repite lo que ya tienes ni lo que no cambia nada con tu semana laboral.</p>
+              <input type="hidden" name="project" value={id} />
+              <div className="grid2">
+                <div><label htmlFor="cp-source">Proyecto de origen</label>
+                  <select id="cp-source" name="source" required>{sources.map((s) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}</select></div>
+                <div><label htmlFor="cp-scope">Qué copiar</label>
+                  <select id="cp-scope" name="scope" defaultValue={String(year)}><option value={String(year)}>Solo {year}</option><option value="all">Todos los años</option></select></div>
+              </div>
+              <button className="secondary">Copiar calendario</button>
+            </form>
+          )}
           <form action={addDays} className="card">
             <h2>Agregar un día o un rango</h2>
             <input type="hidden" name="project" value={id} />

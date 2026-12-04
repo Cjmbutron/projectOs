@@ -1,6 +1,9 @@
+import { formatDay } from '@/lib/dates';
 import { toPoints, type GanttLayout } from '@/lib/gantt/layout';
 
 /** Gantt de solo lectura (SVG en el servidor). Las fechas vienen del motor; aquí solo se dibujan. */
+const barClass = (b: { critical: boolean; done: boolean }) => `g-bar${b.done ? ' g-done' : b.critical ? ' g-critical' : ''}`;
+
 export function GanttChart({ layout, editable = false }: { layout: GanttLayout; editable?: boolean }) {
   const { width, height, headerHeight: head, rowHeight: rowH, bars, links, ticks, weekends } = layout;
   if (bars.length === 0) return null;
@@ -33,12 +36,15 @@ export function GanttChart({ layout, editable = false }: { layout: GanttLayout; 
         ))}
         {bars.map((b) => (
           <g key={b.id} {...(editable ? { 'data-bar': b.id, tabIndex: 0, role: 'button', 'aria-label': `${b.label}, inicio ${b.start}. Flechas izquierda y derecha para mover un día, Enter para guardar, Escape para cancelar.`, className: 'g-draggable' } : {})}>
-            <title>{`${b.label}: ${b.start}${b.milestone ? '' : ` → ${b.finish}`}${b.critical ? ' (ruta crítica)' : ''}`}</title>
+            <title>{`${b.label}: ${formatDay(b.start)}${b.milestone ? '' : ` → ${formatDay(b.finish)}`} · ${b.percent} %${b.done ? ' (terminada)' : ''}${b.critical ? ' (ruta crítica)' : ''}`}</title>
             {b.milestone ? (
               <polygon points={`${b.x + b.width / 2},${b.y} ${b.x + b.width},${b.y + b.height / 2} ${b.x + b.width / 2},${b.y + b.height} ${b.x},${b.y + b.height / 2}`}
-                className={b.critical ? 'g-bar g-critical' : 'g-bar'} />
+                className={barClass(b)} />
             ) : (
-              <rect x={b.x} y={b.y} width={b.width} height={b.height} rx={3} className={b.critical ? 'g-bar g-critical' : 'g-bar'} />
+              <>
+                <rect x={b.x} y={b.y} width={b.width} height={b.height} rx={3} className={barClass(b)} />
+                {b.percent > 0 && !b.done && <rect x={b.x} y={b.y + b.height - 5} width={(b.width * b.percent) / 100} height={5} rx={2} className="g-progress" />}
+              </>
             )}
             {editable && !b.milestone && (
               <rect data-handle={b.id} x={b.x + b.width - 5} y={b.y} width={8} height={b.height} className="g-handle"><title>Arrastra para cambiar la duración</title></rect>

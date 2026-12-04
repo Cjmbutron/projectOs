@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { GanttChart } from '@/components/GanttChart';
 import { GanttEditor } from '@/components/GanttEditor';
+import { formatDay, formatRange } from '@/lib/dates';
 import { UUID_RE } from '@/lib/http';
 import { layoutGantt, type DepType } from '@/lib/gantt/layout';
 import { createClient } from '@/lib/supabase/server';
@@ -10,24 +11,25 @@ export default async function GanttPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
   const supabase = await createClient();
-  const { data: project } = await supabase.from('projects').select('id,code,name').eq('id', id).maybeSingle();
-  if (!project) notFound();
-  const [{ data: sched }, { data: acts }, { data: deps }, { data: calDays }] = await Promise.all([
+  // Todo sale a la vez; si el proyecto no existe o no se ve, notFound (la RLS devuelve vacío).
+  const [{ data: project }, { data: sched }, { data: acts }, { data: deps }, { data: calDays }, { data: canEdit }] = await Promise.all([
+    supabase.from('projects').select('id,code,name').eq('id', id).maybeSingle(),
     supabase.from('project_schedules').select('schedule_version,computed_version,computed_start,computed_finish,working_weekdays').eq('project_id', id).maybeSingle(),
-    supabase.from('activities').select('id,name,duration,early_start,early_finish,is_critical').eq('project_id', id).order('sort_order').order('created_at'),
+    supabase.from('activities').select('id,name,duration,early_start,early_finish,is_critical,percent_complete').eq('project_id', id).order('sort_order').order('created_at'),
     supabase.from('activity_dependencies').select('predecessor_id,successor_id,type').eq('project_id', id),
     supabase.from('project_calendar_days').select('day,kind').eq('project_id', id),
+    supabase.rpc('can_edit_schedule', { p_project: id }),
   ]);
+  if (!project) notFound();
   const calendar = {
     weekdays: (sched?.working_weekdays as number[] | null) ?? [1, 2, 3, 4, 5],
     holidays: (calDays ?? []).filter((d) => d.kind === 'holiday').map((d) => d.day as string),
     extraWorking: (calDays ?? []).filter((d) => d.kind === 'working').map((d) => d.day as string),
   };
   const layout = layoutGantt(
-    (acts ?? []).map((a) => ({ id: a.id, name: a.name, start: a.early_start, finish: a.early_finish, duration: a.duration, critical: a.is_critical === true })),
+    (acts ?? []).map((a) => ({ id: a.id, name: a.name, start: a.early_start, finish: a.early_finish, duration: a.duration, critical: a.is_critical === true, percent: Number(a.percent_complete ?? 0) })),
     (deps ?? []).map((d) => ({ predecessorId: d.predecessor_id, successorId: d.successor_id, type: d.type as DepType })),
   );
-  const { data: canEdit } = await supabase.rpc('can_edit_schedule', { p_project: id });
   const stale = sched && sched.computed_version !== sched.schedule_version;
   return (
     <main style={{ maxWidth: 'none' }}>
@@ -41,8 +43,10 @@ export default async function GanttPage({ params }: { params: Promise<{ id: stri
           <p className="legend">
             <span><i style={{ background: 'var(--accent)' }} />Actividad</span>
             <span><i style={{ background: 'var(--danger)' }} />Ruta crítica</span>
+            <span><i style={{ background: 'var(--ok)' }} />Terminada</span>
+            <span><i style={{ background: 'rgba(255,255,255,.55)' }} />Avance (franja inferior)</span>
             <span>◆ Hito</span>
-            {sched?.computed_start && <span>Plan: {sched.computed_start} → {sched.computed_finish}</span>}
+            {sched?.computed_start && <span>Plan: {formatRange(sched.computed_start, sched.computed_finish)}</span>}
           </p>
           {canEdit === true ? (
             <>
@@ -58,7 +62,7 @@ export default async function GanttPage({ params }: { params: Promise<{ id: stri
           <div className="card">
             <table><thead><tr><th>Actividad</th><th>Inicio</th><th>Fin</th><th>Días</th><th>Crítica</th></tr></thead>
               <tbody>{(acts ?? []).map((a) => (
-                <tr key={a.id}><td>{a.name}</td><td>{a.early_start ?? '—'}</td><td>{a.early_finish ?? '—'}</td><td>{a.duration}</td><td>{a.is_critical ? 'Sí' : 'No'}</td></tr>
+                <tr key={a.id}><td>{a.name}</td><td>{formatDay(a.early_start)}</td><td>{formatDay(a.early_finish)}</td><td>{a.duration}</td><td>{a.is_critical ? 'Sí' : 'No'}</td></tr>
               ))}</tbody></table>
           </div>
         </>

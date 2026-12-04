@@ -1,6 +1,6 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { parseDayForm, expandRange, parseSuggestedForm, planDays, type DayKind } from '@/lib/calendar';
+import { parseCopyScope, parseDayForm, expandRange, parseSuggestedForm, planCopy, planDays, type DayKind } from '@/lib/calendar';
 import { UUID_RE } from '@/lib/http';
 import { scopeErrorCode } from '@/lib/scope/wbs';
 import { createClient } from '@/lib/supabase/server';
@@ -45,6 +45,38 @@ export async function addSuggested(formData: FormData) {
   const items = parseSuggestedForm((k) => formData.get(k));
   if (!items) redirect(`/projects/${project}/calendar?y=${/^\d{4}$/.test(year) ? year : ''}&error=invalid_day`);
   await save(project, 'holiday', items, /^\d{4}$/.test(year) ? year : items[0].day.slice(0, 4));
+}
+
+/** Copia el calendario (feriados y días trabajados) de otro proyecto de la misma organización, sin repetir lo que ya hay. */
+export async function copyFromProject(formData: FormData) {
+  const project = String(formData.get('project'));
+  const source = String(formData.get('source'));
+  if (!UUID_RE.test(project)) redirect('/projects');
+  const scope = parseCopyScope(formData.get('scope'));
+  const yearOf = scope && scope !== 'all' ? scope.from.slice(0, 4) : String(new Date().getFullYear());
+  const back = (q: Record<string, string>) => redirect(`/projects/${project}/calendar?${new URLSearchParams({ y: yearOf, ...q })}`);
+  if (!UUID_RE.test(source) || source === project || !scope) back({ error: 'invalid_day' });
+  const supabase = await createClient();
+  const [{ data: p }, { data: src }, { data: sched }] = await Promise.all([
+    supabase.from('projects').select('organization_id').eq('id', project).maybeSingle(),
+    supabase.from('projects').select('id,organization_id').eq('id', source).maybeSingle(),
+    supabase.from('project_schedules').select('working_weekdays').eq('project_id', project).maybeSingle(),
+  ]);
+  if (!p) redirect('/projects');
+  if (!src || src.organization_id !== p.organization_id) back({ error: 'forbidden' });
+  let q = supabase.from('project_calendar_days').select('day,kind,name').eq('project_id', source);
+  if (scope && scope !== 'all') q = q.gte('day', scope.from).lte('day', scope.to);
+  const [{ data: srcDays }, { data: have }] = await Promise.all([
+    q,
+    supabase.from('project_calendar_days').select('day').eq('project_id', project),
+  ]);
+  const plan = planCopy((srcDays ?? []) as { day: string; kind: DayKind; name: string | null }[], sched?.working_weekdays ?? [1, 2, 3, 4, 5], new Set((have ?? []).map((e) => e.day as string)));
+  if (plan.toAdd.length) {
+    const rows = plan.toAdd.map((e) => ({ organization_id: p.organization_id, project_id: project, day: e.day, kind: e.kind, name: e.name }));
+    const { error } = await supabase.from('project_calendar_days').insert(rows);
+    if (error) back({ error: error.code === '23505' ? 'duplicate_day' : scopeErrorCode(error) });
+  }
+  back({ added: String(plan.toAdd.length), noeffect: String(plan.noEffect), existing: String(plan.existing) });
 }
 
 export async function removeDay(formData: FormData) {

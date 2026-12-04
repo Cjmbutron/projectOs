@@ -30,3 +30,41 @@ describe('formatShift', () => {
     expect(formatShift(0)).toBe('Sin cambio'); expect(formatShift(2)).toBe('+2 d'); expect(formatShift(-3)).toBe('−3 d'); expect(formatShift(null)).toBe('—');
   });
 });
+
+import { deadlineMargin, deadlineState, formatMargin, needsAttention } from '@/lib/milestones';
+describe('deadlineState', () => {
+  const T = '2026-12-03';
+  it('sin límite', () => expect(deadlineState('2026-12-10', null, 0, T)).toBe('none'));
+  it('pendiente dentro del plazo / calculado fuera de plazo / vencido', () => {
+    expect(deadlineState('2026-12-10', '2026-12-15', 0, T)).toBe('ok');
+    expect(deadlineState('2026-12-15', '2026-12-15', 0, T)).toBe('ok');
+    expect(deadlineState('2026-12-16', '2026-12-15', 0, T)).toBe('at_risk');
+    expect(deadlineState('2026-12-01', '2026-12-02', 0, T)).toBe('overdue');
+    expect(deadlineState('2026-12-01', '2026-12-03', 0, T)).toBe('ok'); // el día del límite aún no está vencido
+  });
+  it('sin fecha calculada y pendiente: dentro del plazo hasta que venza', () => {
+    expect(deadlineState(null, '2026-12-15', 0, T)).toBe('ok');
+    expect(deadlineState(null, '2026-12-01', 0, T)).toBe('overdue');
+  });
+  it('cumplido', () => {
+    expect(deadlineState('2026-12-02', '2026-12-15', 100, T)).toBe('met');
+    expect(deadlineState('2026-12-20', '2026-12-15', 100, T)).toBe('missed');
+    expect(deadlineState('2026-12-01', '2026-12-02', 100, '2027-01-01')).toBe('met');
+  });
+});
+describe('deadlineMargin y formatMargin', () => {
+  it('días hábiles entre fecha calculada y límite', () => {
+    expect(deadlineMargin('2026-12-03', '2026-12-08', cal)).toBe(3); // jue → mar: vie, lun, mar
+    expect(deadlineMargin('2026-12-08', '2026-12-03', cal)).toBe(-3);
+    expect(deadlineMargin('2026-12-03', '2026-12-03', cal)).toBe(0);
+    expect(deadlineMargin(null, '2026-12-03', cal)).toBeNull();
+  });
+  it('formatos', () => {
+    expect(formatMargin(3)).toBe('3 d de margen'); expect(formatMargin(0)).toBe('Sin margen');
+    expect(formatMargin(-2)).toBe('2 d fuera de plazo'); expect(formatMargin(null)).toBe('—');
+  });
+  it('atención', () => {
+    expect(needsAttention('overdue')).toBe(true); expect(needsAttention('at_risk')).toBe(true);
+    for (const s of ['none', 'met', 'ok', 'missed'] as const) expect(needsAttention(s)).toBe(false);
+  });
+});

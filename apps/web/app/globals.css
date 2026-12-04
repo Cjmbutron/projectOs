@@ -186,3 +186,5 @@ details.actedit summary{cursor:pointer;color:var(--link);font-size:.85rem}
 details.actedit form{padding:8px 0;max-width:22rem}
 label.check{display:flex;gap:8px;align-items:center;margin-top:8px}
 label.check input{width:auto}
+.g-bar.g-done{fill:var(--ok)}
+.g-progress{fill:rgba(255,255,255,.55);pointer-events:none}

@@ -21,17 +21,17 @@ export default async function BoardPage({ params, searchParams }: { params: Prom
   if (!UUID_RE.test(id)) notFound();
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: project } = await supabase.from('projects').select('id,code,name,status').eq('id', id).maybeSingle();
-  if (!project) notFound();
-  const { data: acts } = await supabase.from('activities')
-    .select('id,name,duration,status,percent_complete,early_start,early_finish,assignee_id')
-    .eq('project_id', id).order('sort_order').order('created_at').limit(2000);
-  const [{ data: canEditData }, { data: canWriteData }, { data: noteRows }] = await Promise.all([
+  const [{ data: project }, { data: acts }, { data: canEditData }, { data: canWriteData }, { data: noteRows }, auth] = await Promise.all([
+    supabase.from('projects').select('id,code,name,status').eq('id', id).maybeSingle(),
+    supabase.from('activities')
+      .select('id,name,duration,status,percent_complete,early_start,early_finish,assignee_id')
+      .eq('project_id', id).order('sort_order').order('created_at').limit(2000),
     supabase.rpc('can_edit_schedule', { p_project: id }),
     supabase.rpc('can_write_notes', { p_project: id }),
     supabase.from('activity_notes').select('id,activity_id,author_id,body,created_at,updated_at').eq('project_id', id).order('created_at').limit(5000),
+    getAuthUser(supabase).then((r) => r.data),
   ]);
-  const { data: auth } = await getAuthUser(supabase);
+  if (!project) notFound();
   const me = auth.user?.id ?? null;
   const notesBy = groupNotes((noteRows ?? []) as NoteRow[]);
   const assigneeIds = [...new Set([...(acts ?? []).map((a) => a.assignee_id), ...(noteRows ?? []).map((n) => n.author_id)].filter((x): x is string => !!x))];

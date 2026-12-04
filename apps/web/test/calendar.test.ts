@@ -125,3 +125,36 @@ describe('parseYear y parseSuggestedForm', () => {
     expect(parseSuggestedForm(f(o))).toHaveLength(40);
   });
 });
+
+import { parseCopyScope, planCopy } from '@/lib/calendar';
+describe('planCopy', () => {
+  const W = [1, 2, 3, 4, 5];
+  const h = (day: string, name: string | null = null) => ({ day, kind: 'holiday' as const, name });
+  it('copia feriados entre semana, con su nombre, ordenados', () => {
+    const r = planCopy([h('2026-12-25', 'Navidad'), h('2026-11-02', 'Todos Santos')], W, new Set());
+    expect(r.toAdd.map((x) => [x.day, x.name])).toEqual([['2026-11-02', 'Todos Santos'], ['2026-12-25', 'Navidad']]);
+    expect(r).toMatchObject({ noEffect: 0, existing: 0 });
+  });
+  it('omite los que ya están y los que no cambian nada (feriado en fin de semana)', () => {
+    const r = planCopy([h('2026-12-25'), h('2026-12-26'), h('2026-12-24')], W, new Set(['2026-12-24'])); // 26 = sábado
+    expect(r.toAdd.map((x) => x.day)).toEqual(['2026-12-25']);
+    expect(r).toMatchObject({ noEffect: 1, existing: 1 });
+  });
+  it('respeta la semana laboral del destino (sábado laborable: un feriado en sábado sí cuenta)', () => {
+    expect(planCopy([h('2026-12-26')], [1, 2, 3, 4, 5, 6], new Set()).toAdd).toHaveLength(1);
+  });
+  it('un día trabajado excepcional solo cuenta si cae en día no laborable', () => {
+    const wk = { day: '2026-12-26', kind: 'working' as const, name: 'Sábado de recuperación' };
+    expect(planCopy([wk], W, new Set()).toAdd).toHaveLength(1);
+    expect(planCopy([{ ...wk, day: '2026-12-23' }], W, new Set()).noEffect).toBe(1);
+  });
+  it('no repite un día que viene dos veces', () => expect(planCopy([h('2026-12-25'), h('2026-12-25')], W, new Set()).toAdd).toHaveLength(1));
+  it('origen vacío', () => expect(planCopy([], W, new Set())).toEqual({ toAdd: [], noEffect: 0, existing: 0 }));
+});
+describe('parseCopyScope', () => {
+  it('año, todos o inválido', () => {
+    expect(parseCopyScope('2026')).toEqual({ from: '2026-01-01', to: '2026-12-31' });
+    expect(parseCopyScope('all')).toBe('all');
+    for (const v of ['', 'x', '1999', '2101', '26', null]) expect(parseCopyScope(v)).toBeNull();
+  });
+});

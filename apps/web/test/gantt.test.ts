@@ -142,3 +142,15 @@ describe('layoutGantt — escala', () => {
 describe('toPoints', () => {
   it('formatea y redondea', () => { expect(toPoints([[1, 2], [3.14159, 4]])).toBe('1,2 3.1,4'); });
 });
+
+describe('layoutGantt — avance', () => {
+  const o = { pxPerDay: 20 };
+  const mk = (percent?: number, duration = 3) => layoutGantt([{ id: 'a', name: 'A', start: '2026-03-02', finish: '2026-03-04', duration, critical: false, ...(percent === undefined ? {} : { percent }) }], [], o).bars[0];
+  it('sin dato de avance: 0 y no terminada', () => expect(mk()).toMatchObject({ percent: 0, done: false }));
+  it('avance parcial', () => expect(mk(40)).toMatchObject({ percent: 40, done: false }));
+  it('100 % = terminada', () => expect(mk(100)).toMatchObject({ percent: 100, done: true }));
+  it('un hito cumplido también', () => expect(mk(100, 0)).toMatchObject({ done: true, milestone: true }));
+  it('se acota a 0–100 y se redondea', () => {
+    expect(mk(150).percent).toBe(100); expect(mk(-5).percent).toBe(0); expect(mk(33.6).percent).toBe(34); expect(mk(NaN).percent).toBe(0);
+  });
+});

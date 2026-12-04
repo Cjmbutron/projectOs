@@ -2,27 +2,30 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const P = '11111111-1111-4111-8111-111111111111';
 const ROW = '22222222-2222-4222-8222-222222222222';
-const state = { existing: [] as { day: string }[], inserted: [] as unknown[], insertError: null as null | { code: string; message: string }, deleted: [{ id: ROW }] as unknown[], deleteError: null as null | { code: string; message: string }, weekdays: [1, 2, 3, 4, 5] as number[] | null };
+const SRC = '33333333-3333-4333-8333-333333333333';
+const state = { existing: [] as { day: string }[], inserted: [] as unknown[], insertError: null as null | { code: string; message: string }, deleted: [{ id: ROW }] as unknown[], deleteError: null as null | { code: string; message: string }, weekdays: [1, 2, 3, 4, 5] as number[] | null, srcDays: [] as { day: string; kind: string; name: string | null }[], srcOrg: 'org-1' };
 
 vi.mock('next/navigation', () => ({ redirect: (u: string) => { throw new Error(`REDIRECT:${u}`); } }));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     from: (t: string) => {
       const q: Record<string, unknown> = {};
+      const eqs: Record<string, unknown> = {};
       const chain = () => q;
       Object.assign(q, {
-        select: chain, eq: chain, in: chain,
-        maybeSingle: async () => ({ data: t === 'projects' ? { organization_id: 'org-1' } : state.weekdays ? { working_weekdays: state.weekdays } : null }),
+        select: chain, in: chain, gte: chain, lte: chain,
+        eq: (c: string, v: unknown) => { eqs[c] = v; return q; },
+        maybeSingle: async () => ({ data: t === 'projects' ? { id: eqs.id, organization_id: eqs.id === SRC ? state.srcOrg : 'org-1' } : state.weekdays ? { working_weekdays: state.weekdays } : null }),
         insert: async (rows: unknown[]) => { state.inserted.push(...rows); return { error: state.insertError }; },
         delete: () => ({ eq: () => ({ eq: () => ({ select: async () => ({ data: state.deleteError ? null : state.deleted, error: state.deleteError }) }) }) }),
-        then: (res: (v: unknown) => void) => res({ data: state.existing, error: null }),
+        then: (res: (v: unknown) => void) => res({ data: eqs.project_id === SRC ? state.srcDays : state.existing, error: null }),
       });
       return q;
     },
   }),
 }));
 
-import { addDays, addSuggested, removeDay } from '@/app/projects/[id]/calendar/actions';
+import { addDays, addSuggested, copyFromProject, removeDay } from '@/app/projects/[id]/calendar/actions';
 
 const fd = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
 async function run(fn: (f: FormData) => Promise<void>, o: Record<string, string>) {
@@ -30,7 +33,7 @@ async function run(fn: (f: FormData) => Promise<void>, o: Record<string, string>
   return 'no-redirect';
 }
 
-beforeEach(() => { state.existing = []; state.inserted = []; state.insertError = null; state.deleted = [{ id: ROW }]; state.deleteError = null; state.weekdays = [1, 2, 3, 4, 5]; });
+beforeEach(() => { state.existing = []; state.inserted = []; state.insertError = null; state.deleted = [{ id: ROW }]; state.deleteError = null; state.weekdays = [1, 2, 3, 4, 5]; state.srcDays = []; state.srcOrg = 'org-1'; });
 
 describe('addDays', () => {
   it('rango vie–lun: omite fin de semana y lo ya registrado, y guarda con la organización del proyecto', async () => {
@@ -97,4 +100,40 @@ describe('removeDay', () => {
     expect(await run(removeDay, { project: P, id: ROW, year: '2026' })).toContain('error=forbidden');
   });
   it('ids inválidos no consultan', async () => expect(await run(removeDay, { project: P, id: 'x' })).toBe('/projects'));
+});
+
+describe('copyFromProject', () => {
+  const src = [
+    { day: '2026-12-25', kind: 'holiday', name: 'Navidad' }, { day: '2026-12-26', kind: 'holiday', name: 'Sábado' }, { day: '2026-12-24', kind: 'holiday', name: 'Ya está' },
+    { day: '2026-12-27', kind: 'working', name: 'Domingo trabajado' },
+  ];
+  it('copia lo que cambia algo, sin repetir, con la organización del destino', async () => {
+    state.srcDays = src; state.existing = [{ day: '2026-12-24' }];
+    const url = await run(copyFromProject, { project: P, source: SRC, scope: '2026' });
+    expect(state.inserted).toEqual([
+      { organization_id: 'org-1', project_id: P, day: '2026-12-25', kind: 'holiday', name: 'Navidad' },
+      { organization_id: 'org-1', project_id: P, day: '2026-12-27', kind: 'working', name: 'Domingo trabajado' },
+    ]);
+    expect(url).toContain('added=2'); expect(url).toContain('noeffect=1'); expect(url).toContain('existing=1'); expect(url).toContain('y=2026');
+  });
+  it('proyecto de origen de otra organización: no copia', async () => {
+    state.srcDays = src; state.srcOrg = 'org-2';
+    expect(await run(copyFromProject, { project: P, source: SRC, scope: 'all' })).toContain('error=forbidden');
+    expect(state.inserted).toEqual([]);
+  });
+  it('origen igual al destino, inválido o alcance inválido: no escribe', async () => {
+    state.srcDays = src;
+    for (const o of [{ source: P, scope: '2026' }, { source: 'x', scope: '2026' }, { source: SRC, scope: 'mañana' }]) {
+      expect(await run(copyFromProject, { project: P, ...o })).toContain('error=invalid_day');
+    }
+    expect(state.inserted).toEqual([]);
+  });
+  it('origen sin días: avisa 0 agregados', async () => {
+    expect(await run(copyFromProject, { project: P, source: SRC, scope: 'all' })).toContain('added=0');
+    expect(state.inserted).toEqual([]);
+  });
+  it('permiso denegado en la base de datos → forbidden', async () => {
+    state.srcDays = src; state.insertError = { code: '42501', message: 'x' };
+    expect(await run(copyFromProject, { project: P, source: SRC, scope: '2026' })).toContain('error=forbidden');
+  });
 });

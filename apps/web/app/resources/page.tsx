@@ -11,9 +11,8 @@ import { addAbsence, createResource, deleteAbsence, deleteResource, updateResour
 export default async function Resources({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: auth } = await getAuthUser(supabase);
+  const [{ data: auth }, { data: orgs }] = await Promise.all([getAuthUser(supabase), supabase.from('organizations').select('id,name').order('name')]);
   if (!auth.user) redirect('/login');
-  const { data: orgs } = await supabase.from('organizations').select('id,name').order('name');
   if (!orgs?.length) redirect('/onboarding');
   const org = orgs[0];
   const [{ data: canManage }, { data: rows }, { data: counts }, { data: absences }, { data: memberRows }] = await Promise.all([

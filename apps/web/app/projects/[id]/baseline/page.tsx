@@ -25,21 +25,22 @@ export default async function BaselinePage({ params, searchParams }: { params: P
   if (!UUID_RE.test(id)) notFound();
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: project } = await supabase.from('projects').select('id,code,name').eq('id', id).maybeSingle();
+  // Lo que no depende de la versión elegida sale a la vez; solo las actividades de la línea base esperan a saber cuál es.
+  const [{ data: project }, { data: baselines }, { data: acts }, { data: sched }, { data: days }] = await Promise.all([
+    supabase.from('projects').select('id,code,name').eq('id', id).maybeSingle(),
+    supabase.from('baselines').select('id,version,name,project_start,project_finish,captured_at').eq('project_id', id).order('version', { ascending: false }),
+    supabase.from('activities').select('id,name,duration,early_start,early_finish').eq('project_id', id).order('sort_order'),
+    supabase.from('project_schedules').select('working_weekdays,computed_finish,schedule_version,computed_version').eq('project_id', id).maybeSingle(),
+    supabase.from('project_calendar_days').select('day,kind').eq('project_id', id),
+  ]);
   if (!project) notFound();
-  const { data: baselines } = await supabase.from('baselines').select('id,version,name,project_start,project_finish,captured_at').eq('project_id', id).order('version', { ascending: false });
   const wanted = Number(sp.v);
   const selected = (baselines ?? []).find((b) => b.version === wanted) ?? (baselines ?? [])[0];
 
   let comparison: ReturnType<typeof compareBaseline> | null = null;
   let stale = false;
   if (selected) {
-    const [{ data: baseActs }, { data: acts }, { data: sched }, { data: days }] = await Promise.all([
-      supabase.from('baseline_activities').select('activity_id,name,start_date,finish_date,duration').eq('baseline_id', selected.id),
-      supabase.from('activities').select('id,name,duration,early_start,early_finish').eq('project_id', id).order('sort_order'),
-      supabase.from('project_schedules').select('working_weekdays,computed_finish,schedule_version,computed_version').eq('project_id', id).maybeSingle(),
-      supabase.from('project_calendar_days').select('day,kind').eq('project_id', id),
-    ]);
+    const { data: baseActs } = await supabase.from('baseline_activities').select('activity_id,name,start_date,finish_date,duration').eq('baseline_id', selected.id);
     stale = !!sched && sched.computed_version !== sched.schedule_version;
     comparison = compareBaseline(
       { project_finish: selected.project_finish, activities: baseActs ?? [] },

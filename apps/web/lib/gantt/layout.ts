@@ -16,12 +16,14 @@ export interface GanttActivity {
   duration: number;
   critical: boolean;
   code?: string;
+  /** Avance ejecutado 0–100 (opcional; sin dato = 0). */
+  percent?: number;
 }
 export interface GanttDependency { predecessorId: string; successorId: string; type: DepType }
 
 export interface GanttOptions { pxPerDay?: number; rowHeight?: number; barHeight?: number; headerHeight?: number }
 
-export interface Bar { id: string; label: string; x: number; y: number; width: number; height: number; milestone: boolean; critical: boolean; row: number; start: string; finish: string }
+export interface Bar { id: string; label: string; x: number; y: number; width: number; height: number; milestone: boolean; critical: boolean; row: number; start: string; finish: string; percent: number; done: boolean }
 export interface Link { key: string; points: [number, number][]; critical: boolean }
 export interface Tick { x: number; label: string; major: boolean }
 export interface GanttLayout {
@@ -69,9 +71,11 @@ export function layoutGantt(
     const s = epochDay(a.start!) - origin;
     const f = epochDay(a.finish!) - origin;
     const milestone = a.duration === 0;
+    const percent = Math.max(0, Math.min(100, Math.round(Number.isFinite(a.percent) ? a.percent! : 0)));
+    const done = percent === 100;
     const bar: Bar = milestone
-      ? { id: a.id, label: a.name, x: (f + 1) * px - barH / 2, y: head + row * rowH + (rowH - barH) / 2, width: barH, height: barH, milestone, critical: a.critical, row, start: a.start!, finish: a.finish! }
-      : { id: a.id, label: a.name, x: s * px, y: head + row * rowH + (rowH - barH) / 2, width: Math.max(px * 0.5, (f - s + 1) * px), height: barH, milestone, critical: a.critical, row, start: a.start!, finish: a.finish! };
+      ? { id: a.id, label: a.name, x: (f + 1) * px - barH / 2, y: head + row * rowH + (rowH - barH) / 2, width: barH, height: barH, milestone, critical: a.critical, row, start: a.start!, finish: a.finish!, percent, done }
+      : { id: a.id, label: a.name, x: s * px, y: head + row * rowH + (rowH - barH) / 2, width: Math.max(px * 0.5, (f - s + 1) * px), height: barH, milestone, critical: a.critical, row, start: a.start!, finish: a.finish!, percent, done };
     bars.push(bar);
     byId.set(a.id, bar);
   });

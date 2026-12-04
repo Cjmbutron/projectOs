@@ -137,3 +137,32 @@ export function parseSuggestedForm(get: (k: string) => unknown): Suggested[] | n
   if (new Set(out.map((s) => s.day)).size !== out.length) return null;
   return out.length ? out : null;
 }
+
+export interface CalendarEntry { day: string; kind: DayKind; name: string | null }
+export interface CopyPlan { toAdd: CalendarEntry[]; noEffect: number; existing: number }
+
+/**
+ * Qué se copia al calendario de otro proyecto: los días de `source` que aún no están en el destino y que sí cambian algo
+ * con la semana laboral del destino (mismas reglas que `planDays`, por tipo). Conserva el nombre y el tipo.
+ */
+export function planCopy(source: readonly CalendarEntry[], workingWeekdays: readonly number[], existing: ReadonlySet<string>): CopyPlan {
+  const out: CopyPlan = { toAdd: [], noEffect: 0, existing: 0 };
+  const seen = new Set<string>();
+  for (const e of source) {
+    if (seen.has(e.day)) continue; // un día no se repite
+    seen.add(e.day);
+    const p = planDays([e.day], e.kind, workingWeekdays, existing);
+    out.existing += p.existing;
+    out.noEffect += p.noEffect;
+    if (p.toAdd.length) out.toAdd.push(e);
+  }
+  out.toAdd.sort((a, b) => a.day.localeCompare(b.day));
+  return out;
+}
+
+/** Alcance de la copia: un año concreto (AAAA) o todos los años. */
+export function parseCopyScope(v: unknown): { from: string; to: string } | 'all' | null {
+  const s = String(v ?? '').trim();
+  if (s === 'all') return 'all';
+  return /^\d{4}$/.test(s) && Number(s) >= 2000 && Number(s) <= 2100 ? { from: `${s}-01-01`, to: `${s}-12-31` } : null;
+}
