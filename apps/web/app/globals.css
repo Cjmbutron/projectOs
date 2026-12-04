@@ -302,3 +302,18 @@ table.acts td a{text-decoration:none;font-weight:500}table.acts td a:hover{text-
 .card details.panel{background:var(--bg);margin:16px 0 0}
 .card details.panel>summary{padding:10px 14px}
 .card details.panel>.panel-body{padding:0 14px 14px}
+
+/* ---------- Plegado de grupos y formularios en línea ---------- */
+.fold-bar{display:flex;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.fold-bar button{margin-top:0;padding:5px 10px;font-size:.8125rem}
+table.acts tr[hidden]{display:none!important}
+.gtoggle{all:unset;cursor:pointer;display:inline-grid;place-items:center;width:22px;height:22px;margin-right:6px;border-radius:6px;color:var(--link);vertical-align:middle}
+.gtoggle:hover{background:var(--surface)}
+.gtoggle:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.gtoggle::before{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-1px,-1px);transition:transform .15s}
+.gtoggle[aria-expanded=false]::before{transform:rotate(-45deg)}
+form.inline-form{display:flex;gap:6px;align-items:center;margin:0}
+form.inline-form select{width:auto;min-width:130px;margin:0}
+form.inline-form button{margin:0;flex:none}
+@media(prefers-reduced-motion:reduce){.gtoggle::before{transition:none}}
+.panel .panel{background:var(--bg);margin:16px 0 0}.panel-body{overflow-x:auto}

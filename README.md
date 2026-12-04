@@ -46,7 +46,7 @@ POS-001 v1.2 §2 declara como "hecho y probado" el esquema `db/` (128 pruebas de
 | Esquema de base de datos R1 + R2 (cronograma, líneas base), RLS, auditoría y pruebas de aislamiento | **Hecho y probado en PostgreSQL 16 con reemplazo de Supabase** (`db/`, R1 + R2 + R3 mínimo + RACI + notas + fecha límite de hitos, 1298 pruebas, 166/167 mutaciones detectadas) |
 | Servicio de recálculo (`schedule-service`): 11 pruebas unitarias + 8 de integración contra PostgreSQL real | **Hecho y probado** |
 | Prueba contra un proyecto Supabase real | **Pendiente** (necesita tus cuentas) |
-| Aplicación web | Construida hasta la entrega 55 (ver abajo); sin probar contra Supabase real |
+| Aplicación web | Construida hasta la entrega 57 (ver abajo); sin probar contra Supabase real |
 | Diseño UX/UI | Pendiente (requiere diseñador) |
 
 Las cifras de POS-001 que dependían de ese material (128 pruebas de RLS; 5 000 actividades en ~170 ms) deben

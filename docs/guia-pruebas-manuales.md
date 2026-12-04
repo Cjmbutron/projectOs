@@ -89,6 +89,15 @@ anota lo que falle (pantalla, qué hiciste, mensaje exacto). Con eso se corrige 
 3. La pantalla Hitos lista las actividades de duración 0 por fecha, con fecha actual, fecha en la última línea base, corrimiento en días hábiles (+ = más tarde) y estado: Cumplido, Atrasado (pendiente con fecha anterior a hoy), Pendiente o Sin fecha.
 4. Sin línea base, la columna de línea base muestra «—» y la pantalla lo avisa. Crea una línea base, mueve un hito (p. ej. con una restricción) y recalcula: debe aparecer «+N d».
 
+### Plegado de grupos WBS, secciones plegables y entregables (entrega 57)
+
+- [ ] En el cronograma, cada encabezado de grupo de la WBS tiene una flecha: al pulsarla se ocultan sus actividades y subgrupos; al volver a pulsarla se muestran. Plegar un grupo padre oculta también los hijos.
+- [ ] Los botones «Plegar todos los grupos» y «Desplegar todos» actúan sobre toda la tabla; al recargar la página se conserva lo plegado (mientras no cierres la pestaña).
+- [ ] Guardar un avance o editar una actividad no despliega de nuevo los grupos plegados.
+- [ ] «Recursos asignados» y «Dependencias» están plegados como «Importar actividades desde CSV»; el título de Recursos indica cuántas asignaciones hay y si hay sobreasignación. Al volver de agregar una dependencia, el panel de Dependencias se abre solo.
+- [ ] WBS: «Estructura de desglose» y «Entregables» están plegados, con su cantidad en el título.
+- [ ] Entregables: los estados de elaboración y revisión se ven completos, con la lista y el botón «Guardar» en la misma línea.
+
 ### Pulido de WBS, Requisitos, Líneas base y Calendario (entrega 55)
 
 - [ ] WBS y entregables: «Agregar nodo» y «Agregar entregable» están plegados bajo sus tablas; se abren con un clic y siguen funcionando igual.

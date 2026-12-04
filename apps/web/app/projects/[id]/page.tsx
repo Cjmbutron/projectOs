@@ -16,6 +16,7 @@ import { actLabel, DEP_TYPE_LABEL, depLabel, parseDependencyUpdate, parseOpen, p
 import { expandGroup, groupChoices, parseNodeValue } from '@/lib/schedule/group-deps';
 import { addNote, deleteNote, editNote } from './board/notes-actions';
 import { ActivityNotes } from '@/components/ActivityNotes';
+import { CollapsibleRows } from '@/components/CollapsibleRows';
 import { ProjectNav } from '@/components/ProjectNav';
 import { ProgressPulse } from '@/components/ProgressPulse';
 import { canAddNote, formatNoteDate, groupNotes, noteRights, wasEdited, type NoteContext, type NoteRow } from '@/lib/notes';
@@ -235,6 +236,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const total = summarize(rows);
   const groups = buildOutline(rows, nodes ?? []);
   const sortedNodes = [...(nodes ?? [])].sort((a, b) => compareCodes(a.code, b.code));
+  const parentOf = new Map((nodes ?? []).map((n) => [n.id as string, (n.parent_id ?? null) as string | null]));
+  const ancestorsOf = (id: string | null): string[] => { const out: string[] = []; let cur = id ? parentOf.get(id) ?? null : null; while (cur && out.length < 50) { out.push(cur); cur = parentOf.get(cur) ?? null; } return out; };
   const stale = sched && sched.computed_version !== sched.schedule_version;
   return (
     <main>
@@ -277,13 +280,14 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         </details>
       )}
       <div className="card flush">
+        <CollapsibleRows projectId={id} keys={groups.map((g) => g.key)}>
         <table className="acts"><thead><tr><th>Actividad</th><th className="num">Días</th><th>Inicio</th><th>Fin</th><th className="num">Holgura</th><th className="num">Plan.</th><th className="num">Ejec.</th><th>Avance</th></tr></thead>
-          {groups.map((g) => { const t = summarize(g.all); return (
+          {groups.map((g) => { const t = summarize(g.all); const anc = ancestorsOf(g.nodeId); return (
             <tbody key={g.key}>
-              <tr className="grp"><th colSpan={5} scope="colgroup" style={{ paddingLeft: `${0.5 + g.depth * 1.25}rem` }}>{g.code ? `${g.code} · ` : ''}{g.name} <span className="hint">({g.all.length} actividad{g.all.length === 1 ? '' : 'es'}, {t.done} terminada{t.done === 1 ? '' : 's'})</span></th>
+              <tr className="grp" data-anc={anc.join(' ')}><th colSpan={5} scope="colgroup" style={{ paddingLeft: `${0.5 + g.depth * 1.25}rem` }}><button type="button" className="gtoggle" data-toggle={g.key} aria-expanded="true" aria-label={`Plegar o desplegar ${g.name}`} />{g.code ? `${g.code} · ` : ''}{g.name} <span className="hint">({g.all.length} actividad{g.all.length === 1 ? '' : 'es'}, {t.done} terminada{t.done === 1 ? '' : 's'})</span></th>
                 <th className="num">{t.planned === null ? '—' : `${t.planned} %`}</th><th className="num">{t.actual === null ? '—' : `${t.actual} %`}</th><th><span className={`badge ${t.dev.cls}`}>{t.dev.label}</span></th></tr>
               {g.items.map((a) => (
-                <tr key={a.id} id={`act-${a.id}`} className={a.done ? 'done' : undefined}><td className={a.is_critical ? 'crit' : undefined} style={{ paddingLeft: `${0.5 + (g.depth + 1) * 1.25}rem` }}>{a.done && <span className="donemark">✓ </span>}{a.name}{a.done && <span className="sr-only"> (terminada)</span>}
+                <tr key={a.id} id={`act-${a.id}`} data-anc={[g.key, ...anc].join(' ')} className={a.done ? 'done' : undefined}><td className={a.is_critical ? 'crit' : undefined} style={{ paddingLeft: `${0.5 + (g.depth + 1) * 1.25}rem` }}>{a.done && <span className="donemark">✓ </span>}{a.name}{a.done && <span className="sr-only"> (terminada)</span>}
                   <ActivityNotes projectId={id} activityId={a.id} activityName={a.name} canAdd={canAddNote(nctx)} open={sp.notes === a.id}
                     actions={{ add: addNote, edit: editNote, remove: deleteNote }}
                     notes={(notesBy.get(a.id) ?? []).map((n) => ({
@@ -328,10 +332,10 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               ))}
             </tbody>); })}
         </table>
+        </CollapsibleRows>
         {(acts ?? []).length === 0 && <p className="empty">Aún no hay actividades. Usa «Agregar actividad» o importa un CSV.</p>}
       </div>
-      <div className="card">
-        <h2>Recursos asignados</h2>
+      <details className="panel"><summary>Recursos asignados{(assigns ?? []).length > 0 ? ` (${(assigns ?? []).length})` : ''}{overloads.length > 0 ? ' · con sobreasignación' : ''}</summary><div className="panel-body">
         {canAssign && canEditData !== true && <p style={{ color: 'var(--muted)' }}>Como miembro del proyecto puedes asignar recursos a cualquier actividad; no modifica el cronograma.</p>}
         {overloads.length > 0 && (
           <p role="status" className="err">
@@ -362,9 +366,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           </form>
         )}
         {canAssign && (resList ?? []).filter((r) => r.active).length === 0 && <p style={{ color: 'var(--muted)' }}>No hay recursos activos. <Link href="/resources">Crear recursos</Link></p>}
-      </div>
-      <div className="card">
-        <h2>Dependencias</h2>
+      </div></details>
+      <details className="panel" open={!!sp.open}><summary>Dependencias</summary><div className="panel-body">
         <p style={{ color: 'var(--muted)' }}>
           Abre una actividad para ver sus predecesoras y sucesoras, cambiar su tipo o desfase y agregar más. La lista solo ofrece actividades que no crean un ciclo.
           Tras cambiar dependencias, recalcula el cronograma.
@@ -418,7 +421,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             </details>
           );
         })}
-      </div>
+      </div></details>
       <details className="panel"><summary>Importar actividades desde CSV</summary><div className="panel-body"><ImportCsv projectId={id} /></div></details>
     </main>
   );

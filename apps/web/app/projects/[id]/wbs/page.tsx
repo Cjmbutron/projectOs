@@ -107,15 +107,14 @@ export default async function WbsPage({ params, searchParams }: { params: Promis
       <ProjectNav id={id} code={project.code} name={project.name} current="wbs" />
       <h1>WBS y entregables</h1>
       {sp.error && <p className="err" role="alert">{messageFor(sp.error)}</p>}
-      <div className="card">
-        <h2>Estructura de desglose</h2>
+      <details className="panel"><summary>Estructura de desglose ({nodes.length} nodo{nodes.length === 1 ? '' : 's'})</summary><div className="panel-body">
         {nodes.length === 0 ? <p>Aún no hay nodos.</p> : (
           <table><thead><tr><th>Código</th><th>Nombre</th><th>Acciones</th></tr></thead>
             <tbody>{nodes.map((n) => (
               <tr key={n.id}>
                 <td>{n.code}</td>
                 <td style={{ paddingLeft: 8 + depthOf(n.code) * 20 }}>
-                  <form action={renameNode} className="row" style={{ flexWrap: 'nowrap' }}>
+                  <form action={renameNode} className="inline-form">
                     {hidden('project', id)}{hidden('id', n.id)}
                     <input name="name" defaultValue={n.name} required maxLength={200} aria-label={`Nombre de ${n.code}`} />
                     <button className="secondary" style={{ marginTop: 0 }}>Renombrar</button>
@@ -145,9 +144,8 @@ export default async function WbsPage({ params, searchParams }: { params: Promis
             {nodes.map((n) => <option key={n.id} value={n.id}>{n.code} {n.name}</option>)}</select>
           <button>Agregar nodo</button>
         </form></div></details>
-      </div>
-      <div className="card">
-        <h2>Entregables</h2>
+      </div></details>
+      <details className="panel"><summary>Entregables ({(dels ?? []).length})</summary><div className="panel-body">
         {(dels ?? []).length === 0 ? <p>Sin entregables.</p> : (
           <table><thead><tr><th>Entregable</th><th>Nodo</th><th>Elaboración</th><th>Revisión</th></tr></thead>
             <tbody>{(dels ?? []).map((d) => (
@@ -156,12 +154,12 @@ export default async function WbsPage({ params, searchParams }: { params: Promis
                 <td>{d.wbs_node_id ? codeOf.get(d.wbs_node_id) : '—'}</td>
                 {(['authoring_status', 'review_status'] as const).map((field) => (
                   <td key={field}>
-                    <form action={setDeliverableStatus}>
+                    <form action={setDeliverableStatus} className="inline-form">
                       {hidden('project', id)}{hidden('id', d.id)}{hidden('field', field)}
                       <select name="value" defaultValue={d[field]} aria-label={field === 'authoring_status' ? 'Estado de elaboración' : 'Estado de revisión'}>
                         {Object.entries(field === 'authoring_status' ? AUTH : REV).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                       </select>
-                      <button className="secondary" style={{ marginTop: 4 }}>Guardar</button>
+                      <button className="secondary">Guardar</button>
                     </form>
                   </td>
                 ))}
@@ -177,7 +175,7 @@ export default async function WbsPage({ params, searchParams }: { params: Promis
           <label htmlFor="d-crit">Criterios de aceptación</label><input id="d-crit" name="criteria" maxLength={4000} />
           <button>Agregar entregable</button>
         </form></div></details>
-      </div>
+      </div></details>
     </main>
   );
 }
