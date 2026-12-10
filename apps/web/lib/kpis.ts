@@ -1,5 +1,6 @@
 import { deadlineState } from '@/lib/my-activities';
 import { summarizeHealth } from '@/lib/health';
+import { isActive, riskLevel } from '@/lib/risks';
 
 export interface Kpi { key: string; label: string; value: string; hint: string; tone: 'accent' | 'ok' | 'warn' | 'danger' | 'neutral' }
 
@@ -32,4 +33,32 @@ export function projectKpis(
     out.push({ key: 'overdue', label: 'Mis actividades vencidas', value: String(overdueMine), hint: overdueMine === 0 ? 'Estás al día' : 'Revisa «Mis actividades»', tone: overdueMine > 0 ? 'danger' : 'ok' });
   }
   return out;
+}
+
+export interface RiskRow { project_id: string; status: string; score: number; due_date: string | null }
+
+/** Riesgos activos por proyecto: total, de nivel alto y con fecha límite vencida. */
+export function riskCountsByProject(rows: RiskRow[], today: string): Map<string, { active: number; high: number; overdue: number }> {
+  const out = new Map<string, { active: number; high: number; overdue: number }>();
+  for (const r of rows) {
+    if (!isActive(r.status)) continue;
+    const c = out.get(r.project_id) ?? { active: 0, high: 0, overdue: 0 };
+    c.active++;
+    if (riskLevel(r.score) === 'high') c.high++;
+    if (r.due_date !== null && r.due_date.slice(0, 10) < today) c.overdue++;
+    out.set(r.project_id, c);
+  }
+  return out;
+}
+
+/** Tarjeta de riesgos de la cartera: solo se muestra si hay al menos un riesgo activo, para no ensuciar pantallas que no los usan. */
+export function riskKpi(counts: Map<string, { active: number; high: number; overdue: number }>): Kpi | null {
+  let active = 0, high = 0, overdue = 0;
+  for (const c of counts.values()) { active += c.active; high += c.high; overdue += c.overdue; }
+  if (active === 0) return null;
+  return {
+    key: 'risks', label: 'Riesgos de nivel alto', value: String(high),
+    hint: `${active} ${active === 1 ? 'activo' : 'activos'}${overdue > 0 ? ` · ${overdue} con fecha vencida` : ''}`,
+    tone: high > 0 ? 'danger' : overdue > 0 ? 'warn' : 'ok',
+  };
 }

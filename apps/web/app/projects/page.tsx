@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { HEALTH_BADGE, HEALTH_LABEL, isHealth, parseThresholds, summarizeHealth } from '@/lib/health';
 import { messageFor } from '@/lib/errors';
-import { countOverdue, projectKpis } from '@/lib/kpis';
+import { countOverdue, projectKpis, riskCountsByProject, riskKpi } from '@/lib/kpis';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthUser } from '@/lib/supabase/session';
 import { PageHead } from '@/components/PageHead';
@@ -38,14 +38,20 @@ async function saveThresholds(formData: FormData) {
   redirect(`/projects${error ? '?error=invalid_thresholds' : !data?.length ? '?error=forbidden' : ''}`);
 }
 
+function riskCell(c?: { active: number; high: number }) {
+  if (!c) return '—';
+  return <>{c.active} {c.active === 1 ? 'activo' : 'activos'}{c.high > 0 && <> · <span className="badge-danger">{c.high} alto{c.high === 1 ? '' : 's'}</span></>}</>;
+}
+
 export default async function Projects({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
   // Organizaciones, proyectos y sesión salen a la vez; solo «mis actividades» espera a saber quién es la persona.
-  const [{ data: orgs }, { data: projects }, { data: auth }] = await Promise.all([
+  const [{ data: orgs }, { data: projects }, { data: auth }, { data: riskRows }] = await Promise.all([
     supabase.from('organizations').select('id,name,health_amber_days,health_red_days').order('name'),
     supabase.from('projects').select('id,code,name,status,health,progress_percent,organization_id').is('deleted_at', null).order('code'),
     getAuthUser(supabase),
+    supabase.from('project_risks').select('project_id,status,score,due_date').in('status', ['open', 'mitigating']).limit(5000),
   ]);
   if (!orgs || orgs.length === 0) redirect('/onboarding');
   const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: process.env.APP_TIMEZONE || 'America/La_Paz' }).format(new Date());
@@ -54,7 +60,10 @@ export default async function Projects({ searchParams }: { searchParams: Promise
     const { data: mine } = await supabase.from('activities').select('early_finish,status').eq('assignee_id', auth.user.id).neq('status', 'done').limit(1000);
     overdueMine = countOverdue(mine ?? [], todayIso);
   }
+  const riskCounts = riskCountsByProject(riskRows ?? [], todayIso);
   const kpis = projectKpis(projects ?? [], overdueMine);
+  const rk = riskKpi(riskCounts);
+  if (rk) kpis.splice(2, 0, rk);
   return (
     <main>
       <PageHead title="Proyectos" sub={orgs[0].name} />
@@ -76,9 +85,9 @@ export default async function Projects({ searchParams }: { searchParams: Promise
       )}
       <div className="card flush">
         {projects && projects.length > 0 ? (
-          <table className="acts"><thead><tr><th>Código</th><th>Nombre</th><th>Estado</th><th>Salud</th><th className="avance">Avance</th></tr></thead>
+          <table className="acts"><thead><tr><th>Código</th><th>Nombre</th><th>Estado</th><th>Salud</th><th>Riesgos</th><th className="avance">Avance</th></tr></thead>
             <tbody>{projects.map((p) => (
-              <tr key={p.id}><td data-l="Código">{p.code}</td><td><Link href={`/projects/${p.id}`}>{p.name}</Link></td><td data-l="Estado">{projectStatusLabel(p.status)}</td><td data-l="Salud">{isHealth(p.health) ? <span className={HEALTH_BADGE[p.health]}>{HEALTH_LABEL[p.health]}</span> : '—'}</td><td className="avance"><span className="mbar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, Number(p.progress_percent ?? 0)))}%` }} /></span><span className="avance-txt">{Number(p.progress_percent ?? 0)} %</span></td></tr>
+              <tr key={p.id}><td data-l="Código">{p.code}</td><td><Link href={`/projects/${p.id}`}>{p.name}</Link></td><td data-l="Estado">{projectStatusLabel(p.status)}</td><td data-l="Salud">{isHealth(p.health) ? <span className={HEALTH_BADGE[p.health]}>{HEALTH_LABEL[p.health]}</span> : '—'}</td><td data-l="Riesgos">{riskCell(riskCounts.get(p.id))}</td><td className="avance"><span className="mbar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, Number(p.progress_percent ?? 0)))}%` }} /></span><span className="avance-txt">{Number(p.progress_percent ?? 0)} %</span></td></tr>
             ))}</tbody></table>
         ) : <p className="empty">Aún no hay proyectos. Crea el primero con «Nuevo proyecto».</p>}
       </div>

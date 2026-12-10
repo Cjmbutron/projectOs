@@ -1,6 +1,8 @@
 /** Códigos estables de la base de datos y de la API → mensajes para la persona usuaria. */
 const MESSAGES: Record<string, string> = {
   forbidden: 'No tienes permiso para hacer esto.',
+  invalid_risk: 'Revisa el riesgo: título de hasta 200 caracteres, probabilidad e impacto de 1 a 5 y fecha válida.',
+  risk_owner_not_member: 'El responsable debe ser miembro del proyecto.',
   not_authenticated: 'Tu sesión expiró. Vuelve a iniciar sesión.',
   email_not_verified: 'Verifica tu correo antes de continuar.',
   project_read_only: 'El proyecto está cerrado o cancelado: solo lectura.',

@@ -89,6 +89,32 @@ anota lo que falle (pantalla, qué hiciste, mensaje exacto). Con eso se corrige 
 3. La pantalla Hitos lista las actividades de duración 0 por fecha, con fecha actual, fecha en la última línea base, corrimiento en días hábiles (+ = más tarde) y estado: Cumplido, Atrasado (pendiente con fecha anterior a hoy), Pendiente o Sin fecha.
 4. Sin línea base, la columna de línea base muestra «—» y la pantalla lo avisa. Crea una línea base, mueve un hito (p. ej. con una restricción) y recalcula: debe aparecer «+N d».
 
+### Riesgos en la lista de proyectos (entrega 61) — requiere la migración 3100
+
+1. Con al menos un riesgo activo (abierto o en mitigación) en cualquier proyecto, `/projects` muestra una tarjeta «Riesgos de nivel alto» con el total de activos y, si hay, los vencidos. Sin riesgos activos la tarjeta no aparece.
+2. La tabla tiene una columna «Riesgos»: «N activos» y, si corresponde, «N altos» en rojo. Proyectos sin riesgos activos muestran «—».
+3. Cierra un riesgo alto en el proyecto: la cuenta baja al recargar. Un riesgo «Ocurrió» o «Cerrado» no cuenta.
+4. Entra con un usuario cliente/externo: no debe ver cifras de riesgos (la base solo los entrega a miembros internos).
+
+### Registro de riesgos (entrega 60) — requiere aplicar la migración 3100
+
+Antes: `scripts/apply-migrations.sh` para aplicar `3100_project_risks.sql` en tu Supabase.
+
+- [ ] En el proyecto aparece la pestaña «Riesgos». Con «Registrar riesgo» agrega uno: título, probabilidad e impacto de 1 a 5, estado, respuesta, responsable (solo miembros del proyecto), fecha límite y plan de mitigación.
+- [ ] Cada riesgo recibe un código R-01, R-02… propio del proyecto y un nivel: 15 a 25 alto, 8 a 14 medio, 1 a 7 bajo.
+- [ ] La matriz de calor 5×5 cuenta solo los riesgos abiertos o en mitigación; al cerrar uno o marcar que «Ocurrió», sale de la matriz.
+- [ ] Arriba se ven riesgos activos, con nivel alto, con fecha vencida y los que ocurrieron.
+- [ ] «Editar» cambia cualquier campo; «Eliminar riesgo» lo borra. Un colaborador edita los suyos o los que tiene como responsable; el PM y el líder técnico editan y borran cualquiera.
+- [ ] Un visor interno ve el registro pero no puede escribir; un cliente o externo no ve la pestaña con datos.
+- [ ] En un proyecto cerrado el registro es de solo lectura.
+- [ ] El «Informe» imprimible incluye la sección «Riesgos activos», ordenada de mayor a menor nivel.
+
+### Velocidad de WBS, Calendario y Mis actividades (entrega 59)
+
+- [ ] WBS, Calendario y Mis actividades abren sin cambios visibles y algo más rápido (una ida a la base de datos menos en cada una).
+- [ ] Mis actividades: cada bloque sigue mostrando «código · nombre» del proyecto; si alguno aparece solo como «Proyecto», avísame.
+- [ ] Calendario: la lista «Copiar de otro proyecto» sigue mostrando solo proyectos de la misma organización.
+
 ### Informe imprimible y plantilla de actividades (entrega 58)
 
 - [ ] En «Importar actividades desde CSV» aparece «Descargar plantilla»: baja `plantilla-actividades.csv`. Se abre en Excel en columnas (id, nombre, duracion, predecesoras) con 5 filas de ejemplo.

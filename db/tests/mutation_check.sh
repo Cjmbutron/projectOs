@@ -488,5 +488,50 @@ mutate "fecha límite: no se puede actualizar (sin permiso de columna)" 3000_mil
 mutate "fecha límite: no se puede crear con ella (sin permiso de columna)" 3000_milestone_deadline.sql \
   "grant insert (deadline) on public.activities to authenticated;" ""
 echo "----"
+# ---- Registro de riesgos (3100) ----
+mutate "riesgos: los lee cualquiera con acceso (incluye externos)" 3100_project_risks.sql \
+  "using (private.can_read_notes(project_id));
+create policy project_risks_insert" "using (private.can_read_project(project_id));
+create policy project_risks_insert"
+mutate "riesgos: un visor registra" 3100_project_risks.sql \
+  "for insert to authenticated
+  with check (private.can_write_notes(project_id) and" "for insert to authenticated
+  with check (private.can_read_notes(project_id) and"
+mutate "riesgos: se registra en proyecto cerrado" 3100_project_risks.sql \
+  "and author_id = auth.uid() and private.project_is_writable(project_id));" "and author_id = auth.uid());"
+mutate "riesgos: cualquiera edita el de otro" 3100_project_risks.sql \
+  "(author_id = auth.uid() or owner_id = auth.uid() or coalesce(private.has_project_permission(project_id, 'schedule.edit'), false))" "true"
+mutate "riesgos: el responsable no puede editar" 3100_project_risks.sql \
+  "author_id = auth.uid() or owner_id = auth.uid() or" "author_id = auth.uid() or"
+mutate "riesgos: se edita aunque el proyecto esté cerrado" 3100_project_risks.sql \
+  "using (private.project_is_writable(project_id) and private.can_write_notes(project_id)
+         and (author_id" "using (private.can_write_notes(project_id)
+         and (author_id"
+mutate "riesgos: el colaborador borra los de otros" 3100_project_risks.sql \
+  "((author_id = auth.uid() and private.can_write_notes(project_id))" "(true"
+mutate "riesgos: se borra en proyecto cerrado" 3100_project_risks.sql \
+  "using (private.project_is_writable(project_id) and private.can_read_notes(project_id)
+         and ((author_id" "using (private.can_read_notes(project_id)
+         and ((author_id"
+mutate "riesgos: responsable que no es miembro" 3100_project_risks.sql \
+  "if not exists (select 1 from public.project_members pm where pm.project_id = new.project_id and pm.user_id = new.owner_id) then" "if false then"
+mutate "riesgos: numeración compartida entre proyectos" 3100_project_risks.sql \
+  "from public.project_risks r where r.project_id = new.project_id;" "from public.project_risks r;"
+mutate "riesgos: el número se puede cambiar al editar" 3100_project_risks.sql \
+  "new.number := old.number;" "null;"
+mutate "riesgos: se puede cambiar más de lo permitido" 3100_project_risks.sql \
+  "grant update (title, description," "grant update (project_id, title, description,"
+mutate "riesgos: probabilidad fuera de 1 a 5" 3100_project_risks.sql \
+  "check (probability between 1 and 5)" "check (probability between 0 and 9)"
+mutate "riesgos: impacto fuera de 1 a 5" 3100_project_risks.sql \
+  "check (impact between 1 and 5)" "check (impact between 0 and 9)"
+mutate "riesgos: título en blanco" 3100_project_risks.sql \
+  "check (btrim(title) <> '' and char_length(title) <= 200)" "check (char_length(title) <= 200)"
+mutate "riesgos: puntaje mal calculado" 3100_project_risks.sql \
+  "generated always as (probability * impact) stored" "generated always as (probability + impact) stored"
+mutate "riesgos: sin auditoría" 3100_project_risks.sql \
+  "create trigger project_risks_audit after insert or update or delete on public.project_risks
+  for each row execute function private.audit_trigger();" ""
+
 echo "Mutaciones: $total · sobrevivientes: $survivors"
 [ "$survivors" -eq 0 ]

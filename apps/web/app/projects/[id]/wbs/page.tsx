@@ -93,12 +93,12 @@ export default async function WbsPage({ params, searchParams }: { params: Promis
   if (!UUID_RE.test(id)) notFound();
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: project } = await supabase.from('projects').select('id,code,name').eq('id', id).maybeSingle();
-  if (!project) notFound();
-  const [{ data: raw }, { data: dels }] = await Promise.all([
+  const [{ data: project }, { data: raw }, { data: dels }] = await Promise.all([
+    supabase.from('projects').select('id,code,name').eq('id', id).maybeSingle(),
     supabase.from('wbs_nodes').select('id,parent_id,position,code,name').eq('project_id', id),
     supabase.from('deliverables').select('id,wbs_node_id,name,acceptance_criteria,authoring_status,review_status').eq('project_id', id).order('created_at'),
   ]);
+  if (!project) notFound();
   const nodes = orderNodes((raw ?? []) as WbsNode[]);
   const codeOf = new Map(nodes.map((n) => [n.id, n.code]));
   const hidden = <T extends string>(name: string, value: T) => <input type="hidden" name={name} value={value} />;

@@ -413,6 +413,28 @@ Perfil de cada persona usuaria (1:1 con auth.users). Sin correo.
 | `created_at` | timestamp with time zone | no | `now()` |
 | `updated_at` | timestamp with time zone | no | `now()` |
 
+### `project_risks`
+
+| Columna | Tipo | Nulo | Por defecto |
+|---|---|---|---|
+| `id` | uuid | no | `gen_random_uuid()` |
+| `organization_id` | uuid | no |  |
+| `project_id` | uuid | no |  |
+| `number` | integer | no | `0` |
+| `title` | text | no |  |
+| `description` | text | sí |  |
+| `probability` | smallint | no |  |
+| `impact` | smallint | no |  |
+| `score` | smallint | sí |  |
+| `status` | text | no | `'open'::text` |
+| `response` | text | sí |  |
+| `mitigation` | text | sí |  |
+| `owner_id` | uuid | sí |  |
+| `due_date` | date | sí |  |
+| `author_id` | uuid | sí | `auth.uid()` |
+| `created_at` | timestamp with time zone | no | `now()` |
+| `updated_at` | timestamp with time zone | no | `now()` |
+
 ### `project_schedules`
 
 | Columna | Tipo | Nulo | Por defecto |
@@ -695,6 +717,10 @@ Roles. organization_id NULL = plantilla del sistema (inmutable).
 | `project_phases` | phases_insert | INSERT | authenticated |
 | `project_phases` | phases_read | SELECT | authenticated |
 | `project_phases` | phases_update | UPDATE | authenticated |
+| `project_risks` | project_risks_delete | DELETE | authenticated |
+| `project_risks` | project_risks_insert | INSERT | authenticated |
+| `project_risks` | project_risks_read | SELECT | authenticated |
+| `project_risks` | project_risks_update | UPDATE | authenticated |
 | `project_schedules` | schedules_read | SELECT | authenticated |
 | `project_schedules` | schedules_update | UPDATE | authenticated |
 | `project_stakeholders` | stakeholders_delete | DELETE | authenticated |

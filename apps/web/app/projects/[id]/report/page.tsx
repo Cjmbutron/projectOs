@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { ReportView } from '@/components/ReportView';
+import { ReportView, type ReportRisk } from '@/components/ReportView';
 import { PrintButton } from '@/components/PrintButton';
 import { ProjectNav } from '@/components/ProjectNav';
 import { buildOutline } from '@/lib/activity-groups';
@@ -10,6 +10,7 @@ import { UUID_RE } from '@/lib/http';
 import { deviation, makeCalendar, plannedPercent, weightedAverage } from '@/lib/planned';
 
 
+import { isActive, sortRisks } from '@/lib/risks';
 import { createClient } from '@/lib/supabase/server';
 
 const addDays = (iso: string, n: number) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -18,7 +19,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
   const supabase = await createClient();
-  const [{ data: project }, { data: sched }, { data: acts }, { data: nodes }, { data: calDays }, { data: lastBase }, { data: assigns }, { data: resList }] = await Promise.all([
+  const [{ data: project }, { data: sched }, { data: acts }, { data: nodes }, { data: calDays }, { data: lastBase }, { data: assigns }, { data: resList }, { data: riskRows }] = await Promise.all([
     supabase.from('projects').select('id,code,name,status').eq('id', id).maybeSingle(),
     supabase.from('project_schedules').select('start_date,computed_start,computed_finish,working_weekdays').eq('project_id', id).maybeSingle(),
     supabase.from('activities').select('id,name,duration,early_start,early_finish,is_critical,wbs_node_id,status,percent_complete,assignee_id,deadline').eq('project_id', id).order('sort_order').order('created_at'),
@@ -27,9 +28,11 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     supabase.from('baselines').select('id,version,name').eq('project_id', id).order('version', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('activity_resources').select('activity_id,resource_id').eq('project_id', id),
     supabase.from('resources').select('id,name'),
+    supabase.from('project_risks').select('number,title,probability,impact,score,status,owner_id,due_date').eq('project_id', id),
   ]);
   if (!project) notFound();
-  const assigneeIds = [...new Set((acts ?? []).map((a) => a.assignee_id).filter((x): x is string => !!x))];
+  const riskOwners = (riskRows ?? []).map((r) => r.owner_id).filter((x): x is string => !!x);
+  const assigneeIds = [...new Set([...(acts ?? []).map((a) => a.assignee_id).filter((x): x is string => !!x), ...riskOwners])];
   const [{ data: baseActs }, { data: profs }] = await Promise.all([
     lastBase ? supabase.from('baseline_activities').select('activity_id,start_date,finish_date,duration').eq('baseline_id', lastBase.id) : Promise.resolve({ data: null }),
     assigneeIds.length ? supabase.from('profiles').select('id,display_name').in('id', assigneeIds) : Promise.resolve({ data: [] as { id: string; display_name: string }[] }),
@@ -59,6 +62,10 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   const late = rows.filter((r) => !r.done && r.duration > 0 && r.planned !== null && r.planned - r.actual >= 1).sort((a, b) => (b.planned! - b.actual) - (a.planned! - a.actual));
   const horizon = addDays(today, 14);
   const upcoming = rows.filter((r) => !r.done && r.actual === 0 && r.early_start && String(r.early_start).slice(0, 10) >= today && String(r.early_start).slice(0, 10) <= horizon).sort((a, b) => String(a.early_start).localeCompare(String(b.early_start)));
+  const ownerByRisk = new Map((riskRows ?? []).map((r) => [Number(r.number), r.owner_id as string | null]));
+  const risks: ReportRisk[] = sortRisks((riskRows ?? []).map((r) => ({ ...r, id: String(r.number), number: Number(r.number), probability: Number(r.probability), impact: Number(r.impact), score: Number(r.score), due_date: (r.due_date as string | null) })))
+    .filter((r) => isActive(r.status))
+    .map((r) => ({ number: r.number, title: r.title, score: r.score, status: r.status, due_date: r.due_date, owner: personOf.get(ownerByRisk.get(r.number) ?? '') ?? '' }));
   const inProgress = rows.filter((r) => !r.done && r.actual > 0).length;
 
   return (
@@ -69,7 +76,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
       </div>
 
       <ReportView project={project} start={sched?.computed_start ?? null} finish={sched?.computed_finish ?? null} base={lastBase ?? null} today={today}
-        total={total} count={rows.length} inProgress={inProgress} late={late} upcoming={upcoming} milestones={milestones} groups={groups} />
+        total={total} count={rows.length} inProgress={inProgress} late={late} upcoming={upcoming} milestones={milestones} groups={groups} risks={risks} />
     </main>
   );
 }

@@ -6,6 +6,7 @@ export const PROJECT_TABS = [
   { key: 'gantt', label: 'Gantt', path: '/gantt' },
   { key: 'board', label: 'Tablero', path: '/board' },
   { key: 'milestones', label: 'Hitos', path: '/milestones' },
+  { key: 'risks', label: 'Riesgos', path: '/risks' },
   { key: 'calendar', label: 'Calendario', path: '/calendar' },
   { key: 'raci', label: 'RACI', path: '/raci' },
   { key: 'wbs', label: 'WBS y entregables', path: '/wbs' },

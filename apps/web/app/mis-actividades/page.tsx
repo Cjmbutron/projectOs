@@ -18,14 +18,24 @@ export default async function MyActivities({ searchParams }: { searchParams: Pro
   if (!auth.user) redirect('/login');
   const all = sp.all === '1';
   let q = supabase.from('activities')
-    .select('id,project_id,name,duration,status,percent_complete,early_start,early_finish')
+    .select('id,project_id,name,duration,status,percent_complete,early_start,early_finish,projects(id,code,name,status)')
     .eq('assignee_id', auth.user.id);
   if (!all) q = q.neq('status', 'done');
   const { data: rows } = await q.limit(1000);
   const acts = sortByDue((rows ?? []) as (MyActivity & { duration: number; percent_complete: number })[]);
-  const ids = [...new Set(acts.map((a) => a.project_id))];
-  const { data: projects } = ids.length ? await supabase.from('projects').select('id,code,name,status').in('id', ids) : { data: [] };
-  const proj = new Map((projects ?? []).map((p) => [p.id, p]));
+  // El proyecto viene embebido en la misma consulta (una sola ida a la base de datos).
+  type P = { id: string; code: string; name: string; status: string };
+  const proj = new Map<string, P>();
+  for (const r of (rows ?? []) as unknown as { project_id: string; projects: P | P[] | null }[]) {
+    const p = Array.isArray(r.projects) ? r.projects[0] : r.projects;
+    if (p) proj.set(r.project_id, p);
+  }
+  // Respaldo: si por alguna razón el embebido no vino, se consultan los proyectos que falten.
+  const missing = [...new Set(acts.map((x) => x.project_id))].filter((pid) => !proj.has(pid));
+  if (missing.length > 0) {
+    const { data: extra } = await supabase.from('projects').select('id,code,name,status').in('id', missing);
+    for (const p of extra ?? []) proj.set(p.id, p as P);
+  }
   const groups = groupByProject(acts);
   const now = today();
   return (

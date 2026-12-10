@@ -3,12 +3,14 @@ import { DEADLINE_LABEL, deadlineState } from '@/lib/milestones';
 import type { OutlineEntry } from '@/lib/activity-groups';
 import { deviation, weightedAverage, type Deviation } from '@/lib/planned';
 import { STATUS_LABEL } from '@/lib/progress';
+import { LEVEL_LABEL, riskCode, riskLevel, STATUS_LABEL as RISK_STATUS_LABEL, type RiskStatus } from '@/lib/risks';
 import { projectStatusLabel } from '@/lib/project-status';
 
 export interface ReportRow {
   id: string; name: string; duration: number; early_start: string | null; early_finish: string | null;
   status: string; deadline: string | null; planned: number | null; actual: number; done: boolean; who: string;
 }
+export interface ReportRisk { number: number; title: string; score: number; status: string; owner: string; due_date: string | null }
 export interface ReportSummary { planned: number | null; actual: number | null; dev: Deviation; done: number }
 
 const pct = (v: number | null) => (v === null ? '—' : `${v} %`);
@@ -19,10 +21,10 @@ const summarize = (xs: ReportRow[]): ReportSummary => {
 };
 
 /** Informe de estado en hoja A4: solo presentación; los cálculos los hace la pantalla. */
-export function ReportView({ project, start, finish, base, today, total, count, inProgress, late, upcoming, milestones, groups }: {
+export function ReportView({ project, start, finish, base, today, total, count, inProgress, late, upcoming, milestones, groups, risks }: {
   project: { code: string; name: string; status: string }; start: string | null; finish: string | null;
   base: { version: number; name: string | null } | null; today: string; total: ReportSummary; count: number; inProgress: number;
-  late: ReportRow[]; upcoming: ReportRow[]; milestones: ReportRow[]; groups: OutlineEntry<ReportRow>[];
+  late: ReportRow[]; upcoming: ReportRow[]; milestones: ReportRow[]; groups: OutlineEntry<ReportRow>[]; risks: ReportRisk[];
 }) {
   const detail = groups;
   return (
@@ -67,6 +69,16 @@ export function ReportView({ project, start, finish, base, today, total, count, 
               <tbody>{milestones.map((m) => (
                 <tr key={m.id}><td>{m.name}</td><td className="nw">{formatDay(m.early_start)}</td><td>{m.deadline ? formatDay(m.deadline) : '—'}</td>
                   <td>{m.done ? 'Cumplido' : ''}{!m.done && (m.deadline ? DEADLINE_LABEL[deadlineState(m.early_start, m.deadline, m.actual, today)].text : (m.early_start && String(m.early_start).slice(0, 10) < today ? 'Atrasado' : 'Pendiente'))}</td></tr>))}</tbody></table>
+          )}
+        </section>
+
+        <section className="rep-sec">
+          <h2>Riesgos activos</h2>
+          {risks.length === 0 ? <p className="empty">No hay riesgos activos registrados.</p> : (
+            <table className="rep-table"><thead><tr><th>Riesgo</th><th>Nivel</th><th>Estado</th><th>Responsable</th><th>Fecha límite</th></tr></thead>
+              <tbody>{risks.map((r) => (
+                <tr key={r.number}><td>{riskCode(r.number)} · {r.title}</td><td>{LEVEL_LABEL[riskLevel(r.score)]} ({r.score})</td><td>{RISK_STATUS_LABEL[r.status as RiskStatus] ?? r.status}</td>
+                  <td>{r.owner || '—'}</td><td className="nw">{r.due_date ? formatDay(r.due_date) : '—'}</td></tr>))}</tbody></table>
           )}
         </section>
 
