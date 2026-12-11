@@ -19,6 +19,7 @@ import { ActivityNotes } from '@/components/ActivityNotes';
 import { CollapsibleRows } from '@/components/CollapsibleRows';
 import { ProjectNav } from '@/components/ProjectNav';
 import { ProgressPulse } from '@/components/ProgressPulse';
+import { riskCountsByProject } from '@/lib/kpis';
 import { canAddNote, formatNoteDate, groupNotes, noteRights, wasEdited, type NoteContext, type NoteRow } from '@/lib/notes';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthUser } from '@/lib/supabase/session';
@@ -182,7 +183,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const supabase = await createClient();
   // Todas las consultas independientes salen a la vez (la base responde con RLS; si no hay proyecto, notFound).
   const [{ data: project }, { data: sched }, { data: acts }, { data: deps }, { data: nodes }, { data: calDays }, { data: lastBase },
-    { data: canEditData }, { data: userData }, { data: assigns }, { data: resList }, { data: canAssignData }, { data: canWriteNotes }, { data: noteRows }] = await Promise.all([
+    { data: canEditData }, { data: userData }, { data: assigns }, { data: resList }, { data: canAssignData }, { data: canWriteNotes }, { data: noteRows }, { data: riskRows }] = await Promise.all([
     supabase.from('projects').select('id,organization_id,code,name,status,progress_percent').eq('id', id).maybeSingle(),
     supabase.from('project_schedules').select('start_date,schedule_version,computed_version,computed_start,computed_finish,working_weekdays').eq('project_id', id).maybeSingle(),
     supabase.from('activities').select('id,name,duration,early_start,early_finish,total_float,is_critical,wbs_node_id,status,percent_complete,assignee_id,deadline').eq('project_id', id).order('sort_order').order('created_at'),
@@ -198,6 +199,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     supabase.rpc('can_assign_resources', { p_project: id }),
     supabase.rpc('can_write_notes', { p_project: id }),
     supabase.from('activity_notes').select('id,activity_id,author_id,body,created_at,updated_at').eq('project_id', id).order('created_at').limit(5000),
+    supabase.from('project_risks').select('project_id,status,score,due_date').eq('project_id', id).in('status', ['open', 'mitigating']).limit(2000),
   ]);
   if (!project) notFound();
   const me = userData.user?.id ?? null;
@@ -238,6 +240,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const sortedNodes = [...(nodes ?? [])].sort((a, b) => compareCodes(a.code, b.code));
   const parentOf = new Map((nodes ?? []).map((n) => [n.id as string, (n.parent_id ?? null) as string | null]));
   const ancestorsOf = (id: string | null): string[] => { const out: string[] = []; let cur = id ? parentOf.get(id) ?? null : null; while (cur && out.length < 50) { out.push(cur); cur = parentOf.get(cur) ?? null; } return out; };
+  const riskC = riskCountsByProject(riskRows ?? [], today).get(id);
   const stale = sched && sched.computed_version !== sched.schedule_version;
   return (
     <main>
@@ -249,6 +252,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         stats={[
           { label: 'Actividades terminadas', value: `${total.done} de ${rows.length}` },
           { label: 'Hitos con fecha en riesgo', value: String(attention.length), tone: attention.length > 0 ? 'danger' : 'ok' },
+          ...(riskC ? [{ label: 'Riesgos de nivel alto', value: String(riskC.high), tone: (riskC.high > 0 ? 'danger' : riskC.overdue > 0 ? 'warn' : 'ok') as 'danger' | 'warn' | 'ok', hint: `${riskC.active} ${riskC.active === 1 ? 'activo' : 'activos'}${riskC.overdue > 0 ? ` · ${riskC.overdue} con fecha vencida` : ''}` }] : []),
           { label: 'Plan', value: sched?.computed_start ? formatRange(sched.computed_start, sched.computed_finish) : 'Sin calcular', hint: stale ? 'Desactualizado: recalcula' : undefined, tone: stale ? 'warn' : undefined, wide: true },
         ]}
         footer={<p className="hint pulse-foot">Ponderado por duración. El planificado usa los días hábiles del calendario del proyecto, {lastBase ? `sobre las fechas de la línea base v${lastBase.version}${lastBase.name ? ` «${lastBase.name}»` : ''}` : 'sobre el cronograma actual (aún no hay línea base)'}. Hoy: {formatDay(today)}.</p>} />

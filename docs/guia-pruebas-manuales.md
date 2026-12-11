@@ -89,6 +89,12 @@ anota lo que falle (pantalla, qué hiciste, mensaje exacto). Con eso se corrige 
 3. La pantalla Hitos lista las actividades de duración 0 por fecha, con fecha actual, fecha en la última línea base, corrimiento en días hábiles (+ = más tarde) y estado: Cumplido, Atrasado (pendiente con fecha anterior a hoy), Pendiente o Sin fecha.
 4. Sin línea base, la columna de línea base muestra «—» y la pantalla lo avisa. Crea una línea base, mueve un hito (p. ej. con una restricción) y recalcula: debe aparecer «+N d».
 
+### Riesgos en el resumen del proyecto (entrega 62) — requiere la migración 3100
+
+1. En la pantalla principal de un proyecto con al menos un riesgo activo, el resumen de avance muestra «Riesgos de nivel alto» con el total de activos (y vencidos si los hay), junto a «Hitos con fecha en riesgo».
+2. Sin riesgos activos el indicador no aparece. Cierra el último riesgo activo: tras recargar desaparece.
+3. Un usuario cliente/externo no ve el indicador.
+
 ### Riesgos en la lista de proyectos (entrega 61) — requiere la migración 3100
 
 1. Con al menos un riesgo activo (abierto o en mitigación) en cualquier proyecto, `/projects` muestra una tarjeta «Riesgos de nivel alto» con el total de activos y, si hay, los vencidos. Sin riesgos activos la tarjeta no aparece.
