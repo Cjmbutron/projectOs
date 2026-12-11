@@ -1,0 +1,16 @@
+edt	nombre	duracion	predecesoras	tipo
+1	ROLA: Salida en vivo SAP Business One PY EC			grupo
+1.1	   Fase 1: Preparación Final			grupo
+1.1.1	      Preparación para salida en productivo			grupo
+1.1.1.1	         Definición de plan de cierre contable para salida en productivo	1		
+1.1.1.2	         Capacitación plantillas de Saldos	1	1.1.1.1FS +5	
+1.1.1.3	         Entrega de plantilla de saldos	3	1.1.1.2	
+1.1.1.4	         Carga de Saldos	3	1.1.1.3	
+1.2	   Fase 2: Salida en Vivo y Soporte Postproductivo			grupo
+1.2.1	      Firma balance inicial	1	1.1	
+1.2.2	      Salida en vivo	1	1.2.1	
+1.2.3	      Soporte PostProductivo	5	1.2.2	
+1.3	   Fase 3: Cierre de Proyecto			grupo
+1.3.1	      Acompañamiento primer cierre de mes	2	1.2FS+14	
+1.3.2	      Reunión de cierre de proyecto	1	1.3.1	
+1.3.3	      Acompañamiento en capacitaciones SAP BO y ajustes menores despúes de la implementación de localización y Facturación electrónica	5	1.3.2	

@@ -88,6 +88,7 @@ describe('handleImport', () => {
     const deps: ImportDeps = {
       getUserId: async () => 'u',
       importRows: async () => { calls.push('import'); return { ok: true, activities: 1, dependencies: 0 }; },
+      importOutline: async () => { calls.push('outline'); return { ok: true, activities: 1, dependencies: 0, groupsCreated: 1, groupsReused: 0 }; },
       ...over,
     };
     return { deps, calls };

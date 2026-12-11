@@ -533,5 +533,36 @@ mutate "riesgos: sin auditoría" 3100_project_risks.sql \
   "create trigger project_risks_audit after insert or update or delete on public.project_risks
   for each row execute function private.audit_trigger();" ""
 
+mutate "esquema: sin control de permisos de cronograma" 3200_import_outline.sql \
+  "if not public.can_edit_schedule(p_project) then" "if false then"
+mutate "esquema: la función pasa a SECURITY DEFINER" 3200_import_outline.sql \
+  "returns jsonb
+language plpgsql security invoker" "returns jsonb
+language plpgsql security definer"
+mutate "esquema: ejecutable por anon" 3200_import_outline.sql \
+  "grant execute on function public.import_outline(uuid, jsonb, jsonb) to authenticated;" "grant execute on function public.import_outline(uuid, jsonb, jsonb) to anon, authenticated;"
+mutate "esquema: no reutiliza grupos existentes" 3200_import_outline.sql \
+  "and lower(btrim(n.name)) = lower(v_name)" "and false"
+mutate "esquema: reutilización distingue mayúsculas" 3200_import_outline.sql \
+  "lower(btrim(n.name)) = lower(v_name)" "btrim(n.name) = v_name"
+mutate "esquema: reutiliza grupos de cualquier padre" 3200_import_outline.sql \
+  "n.parent_id is not distinct from v_parent" "true"
+mutate "esquema: las actividades no cuelgan de su grupo" 3200_import_outline.sql \
+  "update public.activities set wbs_node_id = (v_ids ->> v_key)::uuid" "update public.activities set wbs_node_id = null"
+mutate "esquema: actividad asignada a la fila equivocada" 3200_import_outline.sql \
+  "sort_order = v_base + v_i;" "sort_order = v_base + v_i + 1;"
+mutate "esquema: acepta padre que no está antes" 3200_import_outline.sql \
+  "if not (v_ids ? v_pkey) then" "if false then"
+mutate "esquema: acepta códigos de grupo repetidos" 3200_import_outline.sql \
+  "if v_ids ? v_key then" "if false then"
+mutate "esquema: no limpia espacios del nombre" 3200_import_outline.sql \
+  "regexp_replace(btrim(coalesce(v_g ->> 'name', '')), '\s+', ' ', 'g')" "btrim(coalesce(v_g ->> 'name', ''))"
+mutate "esquema: sin tope de grupos" 3200_import_outline.sql \
+  "if jsonb_array_length(p_groups) > 1000 then" "if jsonb_array_length(p_groups) > 100000 then"
+mutate "esquema: acepta grupo inexistente en una actividad" 3200_import_outline.sql \
+  "if not (v_ids ? v_key) then" "if false then"
+mutate "esquema: acepta un archivo vacío" 3200_import_outline.sql \
+  "if jsonb_array_length(p_groups) + jsonb_array_length(p_rows) = 0 then" "if false then"
+
 echo "Mutaciones: $total · sobrevivientes: $survivors"
 [ "$survivors" -eq 0 ]

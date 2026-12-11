@@ -22,6 +22,16 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
         const d = data as { activities: number; dependencies: number };
         return { ok: true, activities: d.activities, dependencies: d.dependencies };
       },
+      importOutline: async (projectId, groups, rows) => {
+        const { data, error } = await supabase.rpc('import_outline', { p_project: projectId, p_groups: groups, p_rows: rows });
+        if (error) {
+          const code = error.message.split('\n')[0].trim();
+          const known = ['import_invalid', 'dependency_cycle', 'wbs_too_deep', 'wbs_too_large'];
+          return { ok: false, code: known.includes(code) ? code : error.code === '42501' ? 'forbidden' : 'other', detail: error.details ?? undefined };
+        }
+        const d = data as { activities: number; dependencies: number; groups_created: number; groups_reused: number };
+        return { ok: true, activities: d.activities, dependencies: d.dependencies, groupsCreated: d.groups_created, groupsReused: d.groups_reused };
+      },
     },
     id,
     await readJson(request),

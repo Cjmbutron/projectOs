@@ -73,19 +73,32 @@ export function ImportCsv({ projectId }: { projectId: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<{ line: number; message: string }[]>([]);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [msg, setMsg] = useState('');
+  const [pasted, setPasted] = useState('');
+  async function send(text: string) {
+    setErrors([]); setMsg(''); setWarnings([]);
+    if (text.length > 1_000_000) return setErrors([{ line: 0, message: 'El texto supera 1 MB.' }]);
+    setBusy(true);
+    const { ok, data } = await post(`/api/projects/${projectId}/import`, { csv: text });
+    setBusy(false);
+    if (ok) {
+      const groups = typeof data.groups === 'number' ? ` y ${String(data.groups)} grupo(s) de la WBS${Number(data.groupsReused) > 0 ? ` (${String(data.groupsReused)} ya existían)` : ''}` : '';
+      setMsg(`Importadas ${String(data.activities)} actividades${groups} y ${String(data.dependencies)} dependencias. Recalcula el cronograma.`);
+      if (Array.isArray(data.warnings)) setWarnings(data.warnings as string[]);
+      setPasted('');
+      router.refresh();
+      return;
+    }
+    if (Array.isArray(data.errors)) return setErrors(data.errors as { line: number; message: string }[]);
+    setErrors([{ line: 0, message: messageFor(data.error as string) }]);
+  }
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    setErrors([]); setMsg('');
-    if (file.size > 1_000_000) return setErrors([{ line: 0, message: 'El archivo supera 1 MB.' }]);
-    setBusy(true);
-    const { ok, data } = await post(`/api/projects/${projectId}/import`, { csv: await file.text() });
-    setBusy(false);
-    if (ok) { setMsg(`Importadas ${String(data.activities)} actividades y ${String(data.dependencies)} dependencias. Recalcula el cronograma.`); router.refresh(); return; }
-    if (Array.isArray(data.errors)) return setErrors(data.errors as { line: number; message: string }[]);
-    setErrors([{ line: 0, message: messageFor(data.error as string) }]);
+    if (file.size > 1_000_000) { setErrors([{ line: 0, message: 'El archivo supera 1 MB.' }]); return; }
+    await send(await file.text());
   }
   return (
     <div>
@@ -95,7 +108,19 @@ export function ImportCsv({ projectId }: { projectId: string }) {
       </p>
       <label htmlFor="csv">Archivo CSV</label>
       <input id="csv" type="file" accept=".csv,text/csv" onChange={onFile} disabled={busy} />
+      <p className="hint">
+        <strong>Con estructura WBS:</strong> si la primera columna es un código de esquema (1, 1.1, 1.1.1…) seguido del nombre, las filas con hijas se crean como grupos de la WBS y las demás como actividades.
+        Columnas: <strong>edt</strong> y <strong>nombre</strong>; opcionales: <strong>duracion</strong>, <strong>predecesoras</strong> (por código; un grupo vale para todas sus actividades, por ejemplo «1.1» o «1.2FS+14») y <strong>tipo</strong> (grupo, actividad o hito). Sin duración, cada actividad queda con 1 día y las que empiezan con «Fin» son hitos.{' '}
+        <a href="/api/plantillas/esquema" download>Descargar plantilla con WBS</a>.
+        Puedes pegar el texto directamente desde Excel o MS Project:
+      </p>
+      <label htmlFor="outline">Texto pegado (código, nombre…)</label>
+      <textarea id="outline" rows={6} value={pasted} onChange={(e) => setPasted(e.target.value)} disabled={busy} placeholder={'1\tFase 1\n1.1\tAnálisis\n1.1.1\tLevantamiento\n1.1.2\tFin del análisis'} />
+      <button type="button" className="secondary" onClick={() => send(pasted)} disabled={busy || pasted.trim() === ''}>Importar texto pegado</button>
       {msg && <p className="okmsg" role="status">{msg}</p>}
+      {warnings.length > 0 && (
+        <ul className="hint" role="status">{warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+      )}
       {errors.length > 0 && (
         <ul className="err" role="alert">
           {errors.map((er, i) => <li key={i}>{er.line ? `Línea ${er.line}: ` : ''}{er.message}</li>)}

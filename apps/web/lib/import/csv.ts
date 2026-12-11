@@ -10,11 +10,15 @@ export type ParseResult = { ok: true; rows: ImportRow[] } | { ok: false; errors:
 export const MAX_CSV_BYTES = 1_000_000;
 export const MAX_ROWS = 1000;
 
-/** CSV (RFC 4180) mínimo: comillas dobles, saltos de línea dentro de comillas, BOM, delimitador , o ;. */
+/** CSV (RFC 4180) mínimo: comillas dobles, saltos de línea dentro de comillas, BOM, delimitador , ; o tabulador. */
 export function parseCsvText(input: string): string[][] | { error: string } {
   let text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
   const firstLine = text.split(/\r?\n/, 1)[0] ?? '';
-  const delim = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
+  const tabs = firstLine.match(/\t/g)?.length ?? 0;
+  const semis = firstLine.match(/;/g)?.length ?? 0;
+  const commas = firstLine.match(/,/g)?.length ?? 0;
+  // Texto pegado desde Excel o MS Project llega separado por tabuladores
+  const delim = tabs > 0 && tabs >= Math.max(semis, commas) ? '\t' : semis > commas ? ';' : ',';
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
@@ -37,7 +41,7 @@ export function parseCsvText(input: string): string[][] | { error: string } {
   return rows.filter((r) => r.some((x) => x.trim() !== ''));
 }
 
-const norm = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+export const norm = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const HEADERS: Record<string, 'ref' | 'name' | 'duration' | 'pred'> = {
   id: 'ref', nombre: 'name', actividad: 'name', name: 'name',
   duracion: 'duration', dias: 'duration', duration: 'duration',

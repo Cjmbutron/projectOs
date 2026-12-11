@@ -1,0 +1,72 @@
+1	 Fase 2: SBO, Gestor Documental y RPAs
+1.1	Etapa 1: Preparación inicial
+1.1.1	Sesión de coordinación de inicio del proyecto
+1.1.2	Sesión de coordinación de inicio del proyecto
+1.1.3	Resolución matriz de pendientes
+1.2	Fin Etapa 1
+1.3	Etapa 2: Exploración
+1.3.1	Revisión de documento de diseño integral Fase 0
+1.3.1.1	 Frente SBO
+1.3.1.1.1	Revisión interna LBC
+1.3.1.1.2	Revisión interna ACB
+1.3.1.1.3	Revisión y validación del diseño integral
+1.3.1.1.4	Preparación de la matriz alcance ACB 
+1.3.1.1.5	Revisión alcance Matriz LBC
+1.3.1.1.6	Aprobación alcance Matriz LBC 
+1.3.1.1.7	Revisión de reportes
+1.3.1.2	 Fin Preparación Inicial Frente SBO
+1.3.1.3	 Frente Desarrollo e Integraciones
+1.3.1.4	 Fin Exploración Frente Desarrollo e Integraciones
+1.3.1.5	Frente de Gestión Documental
+1.3.1.6	Fin Preparación Inicial Gestión Documental
+1.3.1.7	Frente RPAs
+1.3.1.7.1	Definición de RPAs
+1.3.1.7.2	Sesión de demostración RPAs
+1.3.1.7.3	RPA SISE - COFIN pago de comisiones Agentes y Brokers AS-IS
+1.3.1.7.3.1	Revisión interna RPAs (LBC) - Comisiones agentes y brokers
+1.3.1.7.3.2	Envío de especificaciones técnicas
+1.3.1.7.3.3	Revisión de especificaciones técnicas y elaboración de AS-IS
+1.3.1.7.3.4	Cambios en el proceso AS-IS de Comisiones agentes y brokers
+1.3.1.7.3.5	Revisión de especificaciones técnicas Comisiones agentes y brokers
+1.3.1.7.3.6	Aprobación del AS-IS Comisiones agentes y brokers
+1.3.1.7.4	RPA SISE - OSIRIS Reaseguros
+1.3.1.7.4.1	Revisión interna RPAs (LBC) - Reaseguros
+1.3.1.7.4.2	Envío de especificaciones técnicas
+1.3.1.7.4.3	Revisión de especificaciones técnicas y elabiración de AS-IS
+1.3.1.7.4.4	Aprobación del AS-IS Reaseguros
+1.3.1.8	Fin Preparación Inicial frente RPAs
+1.4	Fin Etapa 2
+1.5	Etapa 3: Realización
+1.5.1	 Frente SBO
+1.5.1.1	Revisión de transacciones manuales
+1.5.1.2	Integración bancos - Pagos Masivos
+1.5.1.2.1	Desarrollo y modificación al addon
+1.5.1.2.2	Solicitud de información con bancos (BCP - BNB - MERCANTIL - BISA)
+1.5.1.2.3	Integración Pagos Masivos - BCP
+1.5.1.2.3.1	Preparación de plantillas de información de socios de negocios
+1.5.1.2.3.2	Capacitación de plantillas de socios de negocios para Integración bancaria
+1.5.1.2.3.3	Llenado y actualización de plantilla de socios de negocio
+1.5.1.2.3.4	Revisión y Actualización masiva de socios de negocio
+1.5.1.2.3.5	Desarrollo y modificación al addon II - BCP
+1.5.1.2.3.6	Pruebas unitarias - BCP
+1.5.1.2.3.7	Pruebas Integrales - BCP
+1.5.1.2.3.8	Ajustes al addon - BCP
+1.5.1.2.3.9	Sesión de pruebas integrales con BCP, ICB y LBC
+1.5.1.2.3.10	Certificación de pruebas - BCP
+1.5.1.2.3.11	Ejecución de tareas de integración BCP para LBC y LBP
+1.5.1.3	Mejoras Addon Rendiciones WEB
+1.5.1.3.1	Desarrollo y modificación al addon
+1.5.1.3.2	Archivo de usuarios AD
+1.5.1.3.3	Carga de plantilla de usuarios
+1.5.1.3.4	Desarrollo funcionalidad conexión AD
+1.5.1.3.5	Pruebas unitarias
+1.5.1.3.6	Pruebas Integrales
+1.5.1.3.7	Análisis desarrollo de notificaciones de autorización 
+1.5.1.3.8	Ajuste al desarrollo segundo autorizador
+1.5.1.3.9	Llenado de plantillas para autorizadores
+1.5.1.3.10	Ajustes al desarrollo en notificaciones
+1.5.1.3.11	Pruebas unitarias post-ajuste al desarrollo
+1.5.1.3.12	Presentación de ajustes 
+1.5.1.3.13	Pruebas integrales post ajustes desarrollo Adicionales
+1.5.1.3.14	Ajustes
+1.5.1.3.15	Certificación de pruebas 
