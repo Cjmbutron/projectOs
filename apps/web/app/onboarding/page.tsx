@@ -17,6 +17,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   return (
     <main className="narrow card">
       <h1>Crea tu organización</h1>
+      <p className="hint">¿Te invitaron a un equipo? No crees una organización nueva: abre el enlace de la invitación que recibiste en tu correo (con esta misma cuenta).</p>
       <form action={createOrg}>
         <label htmlFor="name">Nombre</label><input id="name" name="name" required minLength={2} maxLength={120} />
         <label htmlFor="currency">Moneda de referencia</label>

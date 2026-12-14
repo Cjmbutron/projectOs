@@ -629,6 +629,7 @@ Roles. organization_id NULL = plantilla del sistema (inmutable).
 | `can_assign_resources(p_project uuid)` | usuarios autenticados |
 | `can_edit_schedule(p_project uuid)` | usuarios autenticados |
 | `can_edit_scope(p_project uuid)` | usuarios autenticados |
+| `can_manage_project_members(p_project uuid)` | usuarios autenticados |
 | `can_manage_resources(p_org uuid)` | usuarios autenticados |
 | `can_write_notes(p_project uuid)` | usuarios autenticados |
 | `change_member_role(p_org uuid, p_user uuid, p_role uuid)` | usuarios autenticados |
@@ -640,7 +641,9 @@ Roles. organization_id NULL = plantilla del sistema (inmutable).
 | `create_project(p_org uuid, p_code text, p_name text, p_responsible uuid, p_methodology text, p_profile text, p_currency text, p_description text, p_portfolio uuid, p_program uuid, p_visibility text, p_planned_start date, p_planned_end date)` | usuarios autenticados |
 | `get_schedule_snapshot(p_project uuid)` | solo servidor (service_role) |
 | `import_activities(p_project uuid, p_rows jsonb)` | usuarios autenticados |
+| `import_outline(p_project uuid, p_groups jsonb, p_rows jsonb)` | usuarios autenticados |
 | `invite_member(p_org uuid, p_email text, p_role uuid, p_membership_type text, p_project uuid, p_project_role uuid)` | usuarios autenticados |
+| `list_org_members(p_org uuid)` | usuarios autenticados |
 | `login_lock_until(p_email text)` | solo servidor (service_role) |
 | `move_project(p_project uuid, p_portfolio uuid, p_program uuid)` | usuarios autenticados |
 | `purge_login_attempts(p_older_than interval)` | solo servidor (service_role) |

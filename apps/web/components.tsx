@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { messageFor } from '@/lib/errors';
+import { decodeUpload } from '@/lib/import/decode';
 
 async function post(url: string, body?: unknown) {
   const res = await fetch(url, {
@@ -98,7 +99,7 @@ export function ImportCsv({ projectId }: { projectId: string }) {
     e.target.value = '';
     if (!file) return;
     if (file.size > 1_000_000) { setErrors([{ line: 0, message: 'El archivo supera 1 MB.' }]); return; }
-    await send(await file.text());
+    await send(decodeUpload(new Uint8Array(await file.arrayBuffer())));
   }
   return (
     <div>
@@ -106,8 +107,8 @@ export function ImportCsv({ projectId }: { projectId: string }) {
         Columnas: <strong>id</strong>, <strong>nombre</strong>, <strong>duracion</strong> (días hábiles; 0 = hito) y <strong>predecesoras</strong> (opcional, separadas por «|»; por ejemplo «2|3SS+2»).{' '}
         <a href="/api/plantillas/actividades" download>Descargar plantilla</a> y borra las filas de ejemplo antes de cargarla.
       </p>
-      <label htmlFor="csv">Archivo CSV</label>
-      <input id="csv" type="file" accept=".csv,text/csv" onChange={onFile} disabled={busy} />
+      <label htmlFor="csv">Archivo CSV (actividades, o esquema con WBS)</label>
+      <input id="csv" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values" onChange={onFile} disabled={busy} />
       <p className="hint">
         <strong>Con estructura WBS:</strong> si la primera columna es un código de esquema (1, 1.1, 1.1.1…) seguido del nombre, las filas con hijas se crean como grupos de la WBS y las demás como actividades.
         Columnas: <strong>edt</strong> y <strong>nombre</strong>; opcionales: <strong>duracion</strong>, <strong>predecesoras</strong> (por código; un grupo vale para todas sus actividades, por ejemplo «1.1» o «1.2FS+14») y <strong>tipo</strong> (grupo, actividad o hito). Sin duración, cada actividad queda con 1 día y las que empiezan con «Fin» son hitos.{' '}

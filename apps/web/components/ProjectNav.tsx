@@ -14,6 +14,7 @@ export const PROJECT_TABS = [
   { key: 'baseline', label: 'Líneas base', path: '/baseline' },
   { key: 'report', label: 'Informe', path: '/report' },
   { key: 'charter', label: 'Charter', path: '/charter' },
+  { key: 'team', label: 'Equipo', path: '/team' },
 ] as const;
 
 export type ProjectTab = (typeof PROJECT_TABS)[number]['key'];

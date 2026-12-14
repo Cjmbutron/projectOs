@@ -564,5 +564,27 @@ mutate "esquema: acepta grupo inexistente en una actividad" 3200_import_outline.
 mutate "esquema: acepta un archivo vacío" 3200_import_outline.sql \
   "if jsonb_array_length(p_groups) + jsonb_array_length(p_rows) = 0 then" "if false then"
 
+mutate "equipo: cualquiera lista los miembros" 3300_list_org_members.sql \
+  "if not private.has_org_permission(p_org, 'org.members.read') then" "if false then"
+mutate "equipo: todos ven los correos" 3300_list_org_members.sql \
+  "case when private.has_org_permission(p_org, 'org.members.invite') then u.email::text end" "u.email::text"
+mutate "equipo: el listado mezcla organizaciones" 3300_list_org_members.sql \
+  "where m.organization_id = p_org
+     order by" "where true
+     order by"
+mutate "equipo: listado ejecutable por anon" 3300_list_org_members.sql \
+  "grant execute on function public.list_org_members(uuid) to authenticated;" "grant execute on function public.list_org_members(uuid) to anon, authenticated;"
+mutate "equipo: los suspendidos no se listan" 3300_list_org_members.sql \
+  "where m.organization_id = p_org" "where m.status = 'active' and m.organization_id = p_org"
+
+mutate "equipo de proyecto: cualquiera puede gestionar" 3400_can_manage_project_members.sql \
+  "private.can_read_project(p_project) and private.has_project_permission(p_project, 'project.manage_members')" "true"
+mutate "equipo de proyecto: basta con leer el proyecto" 3400_can_manage_project_members.sql \
+  "private.has_project_permission(p_project, 'project.manage_members')" "private.has_project_permission(p_project, 'project.read')"
+# (La guarda can_read_project es defensa en profundidad: quien tiene project.manage_members ya puede leer el proyecto,
+#  así que quitarla no cambia el resultado observable; no se muta a propósito.)
+mutate "equipo de proyecto: ejecutable por anon" 3400_can_manage_project_members.sql \
+  "grant execute on function public.can_manage_project_members(uuid) to authenticated, service_role;" "grant execute on function public.can_manage_project_members(uuid) to anon, authenticated, service_role;"
+
 echo "Mutaciones: $total · sobrevivientes: $survivors"
 [ "$survivors" -eq 0 ]

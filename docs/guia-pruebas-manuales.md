@@ -89,6 +89,37 @@ anota lo que falle (pantalla, qué hiciste, mensaje exacto). Con eso se corrige 
 3. La pantalla Hitos lista las actividades de duración 0 por fecha, con fecha actual, fecha en la última línea base, corrimiento en días hábiles (+ = más tarde) y estado: Cumplido, Atrasado (pendiente con fecha anterior a hoy), Pendiente o Sin fecha.
 4. Sin línea base, la columna de línea base muestra «—» y la pantalla lo avisa. Crea una línea base, mueve un hito (p. ej. con una restricción) y recalcula: debe aparecer «+N d».
 
+### Equipo e invitaciones (entrega 67) — requiere aplicar la migración 3300
+
+Nueva sección «Equipo» en la barra lateral.
+
+1. Como owner o administrador, abre «Equipo»: ves a todos los miembros con nombre, correo, tipo, rol y estado; tu fila dice «(tú)» y no tiene botones (no puedes cambiar tu propio rol ni suspenderte).
+2. Como PM o miembro común: ves la lista sin correos y sin botones de gestión.
+3. **Sin SMTP configurado:** el panel «Invitar a una persona» avisa que se activa al configurar el correo y el formulario está desactivado.
+4. **Con SMTP** (variables `SMTP_*` en Vercel, ver `docs/despliegue-vercel.md`): invita a un correo real con rol «Miembro». Debe llegar el correo con el enlace; en «Invitaciones» aparece «Pendiente» con su fecha de vencimiento.
+5. «Reenviar» manda un enlace nuevo y el anterior deja de valer; «Revocar» lo anula.
+6. Con la persona invitada: abre el enlace. Si no tiene sesión, la lleva a iniciar sesión y vuelve al enlace. Si no tiene cuenta, debe registrarse con ese mismo correo, confirmarlo y abrir de nuevo el enlace. El botón «Aceptar invitación» la une a la organización; con otro correo o un enlace vencido muestra «La invitación no es válida…».
+7. Cambia el rol de un miembro y suspéndelo/reactívalo: un suspendido ya no entra a la organización.
+8. Un rol «Invitado externo» crea un miembro externo (solo verá los proyectos a los que lo agregues; la asignación por proyecto llega en la entrega 68).
+9. Con un correo que ya es miembro: «Esa persona ya es miembro de la organización». Si el servidor SMTP rechaza el envío: «No se pudo enviar el correo…» y la invitación no queda creada.
+
+### Importar actividades con estructura WBS (entrega 63) — requiere aplicar la migración 3200
+
+Prepara un archivo con tu esquema numerado (puede ser el texto copiado desde Excel o MS Project). Hay un ejemplo real de 72 filas en `apps/web/test/fixtures/esquema-ejemplo.txt`.
+
+1. En un proyecto vacío abre «Importar actividades desde CSV» y pega el esquema en «Texto pegado»; pulsa «Importar texto pegado».
+2. Resultado esperado con el ejemplo: «Importadas 59 actividades y 13 grupo(s) de la WBS y 0 dependencias», con tres avisos: 53 actividades con 1 día, 6 filas «Fin…» como hitos y las filas dudosas 1.3.1.3 y 1.3.1.5.
+3. En «WBS y entregables» aparece el árbol con los grupos y en la lista del proyecto cada actividad bajo su grupo, en el orden del archivo. Los códigos de la WBS los asigna el sistema (no coinciden con los del archivo porque las actividades no llevan código).
+4. Vuelve a importar el mismo texto: los grupos existentes se reutilizan por nombre («13 ya existían») y las actividades se agregan de nuevo (la importación no actualiza).
+5. Con un archivo CSV de columnas `edt;nombre;duracion;predecesoras;tipo` comprueba que la duración, las predecesoras (por código EDT) y `tipo` = grupo/hito se respetan.
+6. Errores: un código mal escrito (por ejemplo «A»), un código repetido o una predecesora inexistente muestran la línea y no se guarda nada.
+7. La plantilla de actividades de siempre (columnas id, nombre, duracion) sigue funcionando igual.
+8. Un colaborador (sin permiso de edición) recibe «No tienes permiso» y no se crea nada.
+10. (Entrega 65) Grupos como predecesora: usa `apps/web/test/fixtures/esquema-grupos.txt` (tu ejemplo ROLA). Al importarlo deben entrar 5 grupos, 10 actividades y 14 dependencias; «Firma balance inicial» queda con 4 predecesoras (las actividades de la Fase 1) y «Acompañamiento primer cierre de mes» con 3 (las de la Fase 2, con 14 días de desfase). Aviso: «Se crearon 7 dependencia(s) a partir de grupos…». «1.1.1.1FS +5» (con espacio) se entiende como FS con 5 días.
+11. Un grupo que depende de una actividad suya (por ejemplo «1.2» con predecesora «1.2.1») se rechaza con «comparten actividades».
+12. (Entrega 66) Subir archivo: guarda `esquema-grupos.txt` o tu esquema desde Excel como «CSV (delimitado por comas)» (codificación de Windows) y también como «CSV UTF-8»; ambos se suben con «Archivo CSV» (acepta .csv, .tsv y .txt) y los acentos y la «ñ» deben verse bien en los nombres.
+9. (Entrega 64) En el mismo panel, «Descargar plantilla con WBS» baja `plantilla-actividades-con-wbs.csv`: ábrelo en Excel (acentos y columnas correctos) y súbelo tal cual; deben entrar 5 grupos, 6 actividades (2 hitos) y 3 dependencias, sin avisos.
+
 ### Riesgos en el resumen del proyecto (entrega 62) — requiere la migración 3100
 
 1. En la pantalla principal de un proyecto con al menos un riesgo activo, el resumen de avance muestra «Riesgos de nivel alto» con el total de activos (y vencidos si los hay), junto a «Hitos con fecha en riesgo».
@@ -229,6 +260,18 @@ Antes: `scripts/apply-migrations.sh` para aplicar `3100_project_risks.sql` en tu
 - [ ] `/resources/load`: horas / capacidad por semana. Asigna más de 100 % a la vez y comprueba «Sobreasignado» (texto, no solo color), y que en la pantalla del proyecto aparezca el aviso de sobreasignación con enlace a la carga semanal.
 - [ ] Registra una ausencia de 2 días hábiles: la capacidad de esa semana baja en 2 días de jornada. Una ausencia en fin de semana no cambia nada.
 - [ ] Un recurso con asignaciones no se puede eliminar (solo desactivar).
+
+## 3b. Equipo del proyecto (entrega 68) — `/projects/<id>/team`
+
+Requiere aplicar antes `3400_can_manage_project_members.sql` con `scripts/apply-migrations.sh`.
+
+- [ ] En un proyecto aparece la pestaña **Equipo** con la lista de miembros y su rol.
+- [ ] Como Project Manager u owner: cambia el rol de alguien y pulsa Guardar → «Rol actualizado».
+- [ ] Agrega a alguien de la organización que no esté en el proyecto → aparece en la lista.
+- [ ] Quita a una persona → desaparece. Si es el único Project Manager se muestra el aviso.
+- [ ] A un miembro externo solo se le ofrecen roles Colaborador, Cliente / interesado y Visor.
+- [ ] Como colaborador o visor: ves la lista sin botones y el aviso de solo lectura.
+- [ ] «Invitar a un cliente»: sin SMTP el formulario está desactivado; con SMTP llega el correo y, al aceptarlo, la persona ve solo ese proyecto.
 
 ## 5. Seguridad (con el usuario externo y el de otra organización)
 - [ ] El externo no ve recursos ni la carga; no puede asignar ni editar.

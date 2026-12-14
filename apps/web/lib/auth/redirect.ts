@@ -6,3 +6,10 @@ export function safeNext(next: string | null | undefined, fallback = '/'): strin
   }
   return next;
 }
+
+/** Adónde mandar a quien no tiene sesión: /login, con el destino para volver tras entrar (la raíz no se guarda). */
+export function loginPathFor(path: string, search: string): string {
+  if (path === '/' || path === '' || !path.startsWith('/') || path.startsWith('//')) return '/login';
+  const target = path + (search.startsWith('?') ? search : '');
+  return safeNext(target, '') ? `/login?next=${encodeURIComponent(target)}` : '/login';
+}

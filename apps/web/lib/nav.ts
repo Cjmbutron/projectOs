@@ -6,6 +6,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/mis-actividades', label: 'Mis actividades' },
   { href: '/resources', label: 'Recursos' },
   { href: '/resources/load', label: 'Carga semanal' },
+  { href: '/team', label: 'Equipo' },
 ];
 
 /** La sección activa es la de coincidencia más específica: «/resources/load» no marca también «/resources». */

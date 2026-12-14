@@ -42,7 +42,7 @@ db/tests/mutation_check.sh   # introduce 76 defectos deliberados; todos deben se
 db/tools/gen_dictionary.sh > docs/POS-002-modelo-de-datos.md   # regenera el diccionario
 ```
 
-Estado actual: **1285 pruebas, 0 fallos; 163 de 164 mutaciones detectadas** (122 en la corrida completa previa a la 2600; las de las migraciones 2600 a 2900 se corrieron aparte; el único sobreviviente es una guarda redundante, ver 2700).
+Estado actual: **1425 pruebas, 0 fallos; 202 de 203 mutaciones detectadas** (122 en la corrida completa previa a la 2600; las de las migraciones 2600 a 3300 se corrieron aparte; el único sobreviviente es una guarda redundante, ver 2700).
 
 ## Limitaciones conocidas (leer antes de confiar)
 
@@ -139,3 +139,30 @@ Estado actual: **1285 pruebas, 0 fallos; 163 de 164 mutaciones detectadas** (122
 - **Lectura:** solo miembros internos activos de la organización con acceso al proyecto (también un visor interno). Clientes y externos (invitados) no las ven. **Escritura:** además `schedule.edit` o rol PM / líder técnico / colaborador en el proyecto. Cada quien edita (solo el texto) y borra las suyas; quien tiene `schedule.edit` borra cualquiera. En proyecto cerrado o cancelado: solo lectura. Quien sale del proyecto ya no escribe, edita ni borra.
 - `public.can_write_notes(proyecto)`: lo que consulta la interfaz (la decisión real la toma RLS). Auditada; se borran con la actividad.
 - Dos capas redundantes a propósito, por lo que sus mutaciones no se cuentan: que el autor no se pueda falsificar está garantizado tanto por la concesión de columnas (sin `author_id`) como por la política de inserción.
+
+## 3000 · Fecha límite de los hitos
+`activities.deadline` (date, opcional). Restricción `activities_deadline_only_milestone`: solo hitos (duración 0). Informativa: no dispara recálculo ni la usa el motor. Permisos de columna para insertar y actualizar; quién cambia: `schedule.edit` (política de `activities`). Pruebas: `db/tests/9j_milestone_deadline.sql` (13); 3 mutaciones.
+
+## 3100 · Registro de riesgos
+`project_risks`: número correlativo por proyecto (disparador con candado por proyecto), título, descripción, probabilidad e impacto de 1 a 5, `score` generado (probabilidad × impacto), estado (`open`, `mitigating`, `closed`, `materialized`), respuesta (`mitigate`, `avoid`, `transfer`, `accept`), mitigación, responsable (debe ser miembro del proyecto: `risk_owner_not_member`) y fecha límite. Lectura: miembros internos con acceso al proyecto (como las notas; un externo no ve nada). Escritura: `schedule.edit` o rol PM / líder técnico / colaborador. Edita el autor, el responsable o quien tiene `schedule.edit`; borra el autor o `schedule.edit`. Proyecto cerrado o cancelado: solo lectura. Auditada. Pruebas: `9k_project_risks.sql` (65).
+
+## 3200 · Importación con estructura WBS
+
+`public.import_outline(p_project, p_groups, p_rows)` crea en una sola transacción los grupos de la WBS y las actividades, colgando cada actividad de su grupo.
+
+- **SECURITY INVOKER:** decide la base con los permisos de la persona. Hace falta `schedule.edit` (actividades) y, si el archivo crea grupos, `scope.edit` (lo exige `wbs_add_node`). Un error en cualquier punto revierte todo.
+- **Reutiliza** `import_activities` (validaciones, dependencias, ciclos) y `wbs_add_node` (códigos automáticos y límites de 10 niveles y 5000 nodos).
+- **Grupos:** llegan con `key`, `parent` (otra `key` anterior o nulo) y `name`; un grupo existente con el mismo nombre bajo el mismo padre (sin distinguir mayúsculas ni espacios sobrantes) se reutiliza. Máximo 1000 grupos.
+- **Actividades:** cada fila puede llevar `group` (una `key`); las filas se asignan por su `sort_order` (base + posición).
+- Devuelve `activities`, `dependencies`, `groups_created` y `groups_reused`.
+- Pruebas: `9l_import_outline.sql` (41). Mutaciones: 14, todas detectadas.
+
+## 3300 · Listado de miembros (pantalla «Equipo»)
+
+`public.list_org_members(p_org)` devuelve los miembros de la organización con nombre, tipo, rol, estado y fechas. `profiles` no guarda correo y `auth.users` no es legible desde la app, por eso va por función (SECURITY DEFINER).
+
+- **Quién lista:** quien tiene `org.members.read` (owner, admin, PM, auditor, miembros…); sin ese permiso, error `forbidden` (no una lista vacía).
+- **Correo:** solo lo recibe quien puede invitar (`org.members.invite`: owner y admin); el resto lo recibe en nulo.
+- Los suspendidos se listan al final para poder reactivarlos. No hay cambios de tablas ni de permisos.
+- Pruebas: `9m_list_org_members.sql` (18). Mutaciones: 5, todas detectadas.
+
