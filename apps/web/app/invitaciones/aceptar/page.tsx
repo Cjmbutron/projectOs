@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { messageFor } from '@/lib/errors';
 import { teamErrorCode, TOKEN_RE } from '@/lib/team';
 import { createClient } from '@/lib/supabase/server';
+import { getAuthUser } from '@/lib/supabase/session';
 
 async function accept(formData: FormData) {
   'use server';
@@ -17,13 +18,15 @@ async function accept(formData: FormData) {
 export default async function AcceptInvitation({ searchParams }: { searchParams: Promise<{ token?: string; error?: string }> }) {
   const sp = await searchParams;
   const token = sp.token && TOKEN_RE.test(sp.token) ? sp.token : null;
+  const { data: auth } = await getAuthUser(await createClient());
   return (
     <main className="narrow card">
       <h1>Invitación al equipo</h1>
       {sp.error && <p className="err" role="alert">{messageFor(sp.error)}</p>}
+      {sp.error === 'invalid_or_expired_invitation' && auth.user?.email && <p className="hint">Estás con la sesión de {auth.user.email}. Debe ser la misma dirección a la que llegó el correo. Si pediste «Reenviar», solo vale el último enlace.</p>}
       {token ? (
         <form action={accept}>
-          <p>Aceptarás la invitación con la cuenta con la que iniciaste sesión. Debe usar el mismo correo al que llegó la invitación y estar confirmado.</p>
+          <p>Sesión iniciada como <strong>{auth.user?.email ?? 'tu cuenta'}</strong>. Aceptarás la invitación con esta cuenta. Debe usar el mismo correo al que llegó la invitación y estar confirmado.</p>
           <input type="hidden" name="token" value={token} />
           <button>Aceptar invitación</button>
         </form>

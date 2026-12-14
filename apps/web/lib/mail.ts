@@ -45,7 +45,10 @@ export async function sendMail(mail: Mail, opts: { env?: Env; transport?: Transp
   try {
     await (opts.transport ?? createTransport(cfg)).sendMail({ from: cfg.from, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html });
     return true;
-  } catch {
+  } catch (e) {
+    // Solo el motivo técnico (código y respuesta del servidor): nunca la contraseña ni el contenido del correo
+    const err = e as { code?: string; responseCode?: number; response?: string; message?: string };
+    console.error('[mail] envío fallido:', err.code ?? '', err.responseCode ?? '', (err.response ?? err.message ?? '').toString().slice(0, 300));
     return false;
   }
 }
