@@ -24,7 +24,7 @@ export function AppShell({ who, children }: { who: string | null; children: Reac
         <header className="topbar">
           <button type="button" className="secondary menu-toggle" aria-controls="sidebar" aria-expanded={open} onClick={() => setOpen((v) => !v)}>Menú</button>
           <GlobalSearch />
-          <span className="who">{who ?? ''}</span>
+          <Link className="who" href="/cuenta" title="Mi cuenta">{who ?? ''}</Link>
           <LogoutButton />
         </header>
         {children}

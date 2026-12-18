@@ -44,8 +44,17 @@ export function describeMissing(missing: readonly string[]): string {
 }
 
 /** Siguiente acción de estado que ofrece la pantalla del charter. */
-export function statusActions(status: string): { to: string; label: string }[] {
+export interface StatusAction { to: string; label: string; danger?: boolean }
+export const ALL_STATUSES = ['draft', 'proposed', 'approved', 'planning', 'executing', 'on_hold', 'closing', 'closed', 'cancelled'] as const;
+export function statusActions(status: string): StatusAction[] {
   if (status === 'draft') return [{ to: 'proposed', label: 'Someter a aprobación' }];
   if (status === 'proposed') return [{ to: 'approved', label: 'Aprobar' }, { to: 'draft', label: 'Devolver a borrador' }];
+  const cancel: StatusAction = { to: 'cancelled', label: 'Cancelar proyecto', danger: true };
+  // Mismas transiciones que la base de datos (project_status_transitions); «Cerrado → En cierre» va aparte, con motivo
+  if (status === 'approved') return [{ to: 'planning', label: 'Pasar a planificación' }, cancel];
+  if (status === 'planning') return [{ to: 'executing', label: 'Iniciar ejecución' }, { to: 'on_hold', label: 'Poner en pausa' }, cancel];
+  if (status === 'executing') return [{ to: 'closing', label: 'Pasar a cierre' }, { to: 'on_hold', label: 'Poner en pausa' }, cancel];
+  if (status === 'on_hold') return [{ to: 'planning', label: 'Retomar en planificación' }, { to: 'executing', label: 'Retomar en ejecución' }, cancel];
+  if (status === 'closing') return [{ to: 'closed', label: 'Cerrar proyecto', danger: true }, { to: 'executing', label: 'Volver a ejecución' }, cancel];
   return [];
 }

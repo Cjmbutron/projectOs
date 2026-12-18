@@ -29,3 +29,12 @@ export const managerCount = (members: ProjectMemberRow[], roles: ProjectRole[]) 
   const pm = roles.find((r) => r.key === 'project_manager')?.id;
   return pm ? members.filter((m) => m.role_id === pm).length : 0;
 };
+
+/** Quitar o degradar a esta persona dejaría al proyecto sin Project Manager. */
+export function leavesNoManager(members: ProjectMemberRow[], roles: ProjectRole[], userId: string, newRoleId: string | null): boolean {
+  const pm = roles.find((r) => r.key === 'project_manager')?.id;
+  if (!pm) return false;
+  const target = members.find((m) => m.user_id === userId);
+  if (!target || target.role_id !== pm || newRoleId === pm) return false;
+  return members.filter((m) => m.role_id === pm).length <= 1;
+}

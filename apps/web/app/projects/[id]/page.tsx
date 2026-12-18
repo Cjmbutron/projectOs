@@ -264,6 +264,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         </form>
         <div className="grow" />
         <RecalcButton projectId={id} />
+        <a className="linkbtn" href={`/api/projects/${id}/export`} download>Exportar CSV</a>
       </div>
       {canEditData === true && (
         <details className="panel">

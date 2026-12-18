@@ -45,7 +45,6 @@ describe('statusActions', () => {
   it('acciones por estado', () => {
     expect(statusActions('draft')).toEqual([{ to: 'proposed', label: 'Someter a aprobación' }]);
     expect(statusActions('proposed').map((a) => a.to)).toEqual(['approved', 'draft']);
-    expect(statusActions('approved')).toEqual([]);
     expect(statusActions('closed')).toEqual([]);
   });
 });
@@ -55,5 +54,23 @@ describe('scopeErrorCode (charter)', () => {
     for (const c of ['charter_incomplete', 'charter_locked', 'stakeholder_not_member', 'invalid_transition', 'project_not_found']) {
       expect(scopeErrorCode({ message: c })).toBe(c);
     }
+  });
+});
+
+describe('statusActions · ciclo completo', () => {
+  const tos = (s: string) => statusActions(s).map((a) => a.to);
+  it('de aprobado a cerrado paso a paso, como la base de datos', () => {
+    expect(tos('approved')).toEqual(['planning', 'cancelled']);
+    expect(tos('planning')).toEqual(['executing', 'on_hold', 'cancelled']);
+    expect(tos('executing')).toEqual(['closing', 'on_hold', 'cancelled']);
+    expect(tos('on_hold')).toEqual(['planning', 'executing', 'cancelled']);
+    expect(tos('closing')).toEqual(['closed', 'executing', 'cancelled']);
+  });
+  it('cerrado y cancelado no ofrecen cambios de estado (cerrado se reabre aparte)', () => {
+    expect(tos('closed')).toEqual([]);
+    expect(tos('cancelled')).toEqual([]);
+  });
+  it('cancelar y cerrar se marcan como acciones de cuidado', () => {
+    expect(statusActions('closing').filter((a) => a.danger).map((a) => a.to)).toEqual(['closed', 'cancelled']);
   });
 });

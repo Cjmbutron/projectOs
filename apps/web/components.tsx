@@ -130,3 +130,60 @@ export function ImportCsv({ projectId }: { projectId: string }) {
     </div>
   );
 }
+
+/** «¿Olvidaste tu contraseña?»: pide el correo con el enlace. La respuesta no revela si el correo existe. */
+export function ForgotPasswordForm() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState(false);
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true); setError('');
+    const { ok, data } = await post('/api/auth/password-reset', { email: new FormData(e.currentTarget).get('email') });
+    setBusy(false);
+    if (!ok) return setError(messageFor((data.error as string) ?? 'other'));
+    setSent(true);
+  }
+  if (sent) return <p className="okmsg" role="status">Si ese correo tiene cuenta, te enviamos un enlace para elegir una contraseña nueva. Revisa también la carpeta de spam.</p>;
+  return (
+    <form onSubmit={submit}>
+      <label htmlFor="email">Correo de tu cuenta</label><input id="email" name="email" type="email" required autoComplete="email" />
+      <button disabled={busy}>Enviar enlace</button>
+      {error && <p className="err" role="alert">{error}</p>}
+    </form>
+  );
+}
+
+/** Cambio de contraseña: en «Mi cuenta» pide la actual; en «/restablecer» (sesión del enlace del correo) no. */
+export function ChangePasswordForm({ mode }: { mode: 'change' | 'reset' }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    setBusy(true); setError('');
+    const f = new FormData(form);
+    const { ok, data } = await post('/api/auth/password-change', { mode, current: f.get('current'), next: f.get('next'), confirm: f.get('confirm') });
+    setBusy(false);
+    if (!ok) {
+      const secs = typeof data.retryAfterSeconds === 'number' ? ` (${Math.ceil(data.retryAfterSeconds / 60)} min)` : '';
+      return setError(messageFor((data.error as string) ?? 'other') + (data.error === 'account_locked' ? secs : ''));
+    }
+    form.reset(); setDone(true);
+    if (mode === 'reset') { router.replace('/projects'); router.refresh(); }
+  }
+  return (
+    <form onSubmit={submit}>
+      {mode === 'change' && (<><label htmlFor="current">Contraseña actual</label><input id="current" name="current" type="password" required autoComplete="current-password" maxLength={256} /></>)}
+      <label htmlFor="next">Contraseña nueva (mínimo 12 caracteres)</label>
+      <input id="next" name="next" type="password" required minLength={12} maxLength={256} autoComplete="new-password" />
+      <label htmlFor="confirm">Repite la contraseña nueva</label>
+      <input id="confirm" name="confirm" type="password" required minLength={12} maxLength={256} autoComplete="new-password" />
+      <button disabled={busy}>{mode === 'change' ? 'Cambiar contraseña' : 'Guardar contraseña'}</button>
+      {error && <p className="err" role="alert">{error}</p>}
+      {done && mode === 'change' && <p className="okmsg" role="status">Contraseña actualizada.</p>}
+    </form>
+  );
+}

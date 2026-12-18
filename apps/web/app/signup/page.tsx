@@ -1,12 +1,17 @@
 import Link from 'next/link';
 import { AuthForm } from '@/components';
+import { safeNext } from '@/lib/auth/redirect';
 
-export default function SignupPage() {
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const sp = await searchParams;
+  const next = safeNext(sp.next, '/projects');
+  const toLogin = next === '/projects' ? '/login' : `/login?next=${encodeURIComponent(next)}`;
   return (
     <main className="narrow card">
       <h1>Crear cuenta</h1>
-      <AuthForm mode="signup" next="/projects" />
-      <p>¿Ya tienes cuenta? <Link href="/login">Entra</Link></p>
+      {next.startsWith('/invitaciones/') && <p className="hint">Regístrate con el mismo correo al que llegó la invitación.</p>}
+      <AuthForm mode="signup" next={next} />
+      <p>¿Ya tienes cuenta? <Link href={toLogin}>Entra</Link></p>
     </main>
   );
 }

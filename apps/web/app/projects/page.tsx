@@ -6,7 +6,7 @@ import { countOverdue, projectKpis, riskCountsByProject, riskKpi } from '@/lib/k
 import { createClient } from '@/lib/supabase/server';
 import { getAuthUser } from '@/lib/supabase/session';
 import { PageHead } from '@/components/PageHead';
-import { projectStatusLabel } from '@/lib/project-status';
+import { isFinished, projectStatusLabel } from '@/lib/project-status';
 
 async function createProject(formData: FormData) {
   'use server';
@@ -61,12 +61,14 @@ export default async function Projects({ searchParams }: { searchParams: Promise
     overdueMine = countOverdue(mine ?? [], todayIso);
   }
   const riskCounts = riskCountsByProject(riskRows ?? [], todayIso);
-  const kpis = projectKpis(projects ?? [], overdueMine);
+  const active = (projects ?? []).filter((p) => !isFinished(p.status));
+  const finishedCount = (projects ?? []).length - active.length;
+  const kpis = projectKpis(active, overdueMine);
   const rk = riskKpi(riskCounts);
   if (rk) kpis.splice(2, 0, rk);
   return (
     <main>
-      <PageHead title="Proyectos" sub={orgs[0].name} />
+      <PageHead title="Proyectos" sub={orgs[0].name} actions={finishedCount > 0 ? <Link className="linkbtn" href="/finalizados">Finalizados ({finishedCount})</Link> : undefined} />
       <section className="kpis" aria-label="Indicadores">
         {kpis.map((k) => (
           <div key={k.key} className={`kpi kpi-${k.tone}`}>
@@ -76,20 +78,20 @@ export default async function Projects({ searchParams }: { searchParams: Promise
           </div>
         ))}
       </section>
-      {projects && projects.length > 0 && (
+      {active.length > 0 && (
         <p className="chips">
           {(['green', 'amber', 'red', 'unknown'] as const).map((h) => (
-            <span key={h} className={HEALTH_BADGE[h]}>{HEALTH_LABEL[h]}: {summarizeHealth(projects).counts[h]}</span>
+            <span key={h} className={HEALTH_BADGE[h]}>{HEALTH_LABEL[h]}: {summarizeHealth(active).counts[h]}</span>
           ))}
         </p>
       )}
       <div className="card flush">
-        {projects && projects.length > 0 ? (
+        {active.length > 0 ? (
           <table className="acts"><thead><tr><th>Código</th><th>Nombre</th><th>Estado</th><th>Salud</th><th>Riesgos</th><th className="avance">Avance</th></tr></thead>
-            <tbody>{projects.map((p) => (
+            <tbody>{active.map((p) => (
               <tr key={p.id}><td data-l="Código">{p.code}</td><td><Link href={`/projects/${p.id}`}>{p.name}</Link></td><td data-l="Estado">{projectStatusLabel(p.status)}</td><td data-l="Salud">{isHealth(p.health) ? <span className={HEALTH_BADGE[p.health]}>{HEALTH_LABEL[p.health]}</span> : '—'}</td><td data-l="Riesgos">{riskCell(riskCounts.get(p.id))}</td><td className="avance"><span className="mbar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, Number(p.progress_percent ?? 0)))}%` }} /></span><span className="avance-txt">{Number(p.progress_percent ?? 0)} %</span></td></tr>
             ))}</tbody></table>
-        ) : <p className="empty">Aún no hay proyectos. Crea el primero con «Nuevo proyecto».</p>}
+        ) : <p className="empty">{finishedCount > 0 ? 'No hay proyectos activos; los terminados están en «Finalizados».' : 'Aún no hay proyectos. Crea el primero con «Nuevo proyecto».'}</p>}
       </div>
       <details className="panel" open={!!sp.error}><summary>Nuevo proyecto</summary><div className="panel-body"><form action={createProject}>
         <input type="hidden" name="org" value={orgs[0].id} />

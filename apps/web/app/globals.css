@@ -104,6 +104,7 @@ button.danger{background:transparent;color:var(--danger);border:1px solid rgba(2
 .sr-opt.on{background:var(--line)}
 .sr-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sr-detail{color:var(--muted);font-size:.8125rem;white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.topbar a.who:hover{color:var(--text,inherit);text-decoration:underline}
 .topbar .who{color:var(--muted);font-size:.8125rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .topbar button{margin-top:0}
 .menu-toggle{display:none;margin-top:0}

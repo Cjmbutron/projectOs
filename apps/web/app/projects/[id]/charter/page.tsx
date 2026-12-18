@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { messageFor } from '@/lib/errors';
 import { UUID_RE } from '@/lib/http';
-import { CHARTER_FIELDS, describeMissing, parseCharterForm, parseStakeholderForm, statusActions } from '@/lib/scope/charter';
+import { ALL_STATUSES, CHARTER_FIELDS, describeMissing, parseCharterForm, parseStakeholderForm, statusActions } from '@/lib/scope/charter';
 import { scopeErrorCode } from '@/lib/scope/wbs';
 import { createClient } from '@/lib/supabase/server';
 import { ProjectNav } from '@/components/ProjectNav';
@@ -55,9 +55,20 @@ async function changeStatus(formData: FormData) {
   const project = String(formData.get('project'));
   const to = String(formData.get('to'));
   if (!UUID_RE.test(project)) redirect('/projects');
-  if (!['proposed', 'approved', 'draft'].includes(to)) back(project, 'invalid_transition');
+  if (!(ALL_STATUSES as readonly string[]).includes(to)) back(project, 'invalid_transition');
   const supabase = await createClient();
   const { error } = await supabase.rpc('change_project_status', { p_project: project, p_status: to });
+  back(project, scopeErrorCode(error));
+}
+
+async function reopenProject(formData: FormData) {
+  'use server';
+  const project = String(formData.get('project'));
+  const reason = String(formData.get('reason') ?? '').trim().slice(0, 500);
+  if (!UUID_RE.test(project)) redirect('/projects');
+  if (!reason) back(project, 'reason_required');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('reopen_project', { p_project: project, p_reason: reason });
   back(project, scopeErrorCode(error));
 }
 
@@ -96,10 +107,31 @@ export default async function CharterPage({ params, searchParams }: { params: Pr
         ? <p className="okmsg">El charter está completo.</p>
         : <p className="err" role="status">Falta: {describeMissing(status.missing)}.</p>)}
       <div className="row">
-        {statusActions(project.status).map((a) => (
+        {statusActions(project.status).filter((a) => !a.danger || a.to === 'closed').map((a) => (
           <form key={a.to} action={changeStatus}>{hidden('project', id)}{hidden('to', a.to)}<button disabled={a.to === 'proposed' && status?.complete === false}>{a.label}</button></form>
         ))}
       </div>
+      {statusActions(project.status).some((a) => a.to === 'cancelled') && (
+        <details className="panel">
+          <summary>Cancelar el proyecto</summary>
+          <div className="panel-body">
+            <p className="hint">Un proyecto cancelado no se puede reactivar. Pasará a «Finalizados».</p>
+            <form action={changeStatus}>{hidden('project', id)}{hidden('to', 'cancelled')}<button className="secondary">Sí, cancelar el proyecto</button></form>
+          </div>
+        </details>
+      )}
+      {project.status === 'closed' && (
+        <details className="panel">
+          <summary>Reabrir el proyecto</summary>
+          <div className="panel-body">
+            <p className="hint">Vuelve al estado «En cierre». Solo lo pueden hacer owner y admin, y el motivo queda en la auditoría.</p>
+            <form action={reopenProject}>{hidden('project', id)}
+              <label htmlFor="reason">Motivo</label><input id="reason" name="reason" required maxLength={500} />
+              <button>Reabrir proyecto</button>
+            </form>
+          </div>
+        </details>
+      )}
       <form action={saveCharter} className="card">
         {hidden('project', id)}
         {CHARTER_FIELDS.map((f) => (

@@ -9,8 +9,13 @@ export async function GET(request: NextRequest) {
   const type = p.get('type') as EmailOtpType | null;
   const next = safeNext(p.get('next'), '/');
   const fail = new URL('/login?error=confirm', request.url);
-  if (!tokenHash || !type) return NextResponse.redirect(fail);
   const supabase = await createClient();
+  const code = p.get('code');
+  if (code && !tokenHash) { // enlace con flujo PKCE (correo de restablecimiento por defecto de Supabase)
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    return NextResponse.redirect(error ? fail : new URL(next, request.url));
+  }
+  if (!tokenHash || !type) return NextResponse.redirect(fail);
   const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
   return NextResponse.redirect(error ? fail : new URL(next, request.url));
 }

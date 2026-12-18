@@ -1,7 +1,8 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { loginPathFor } from '@/lib/auth/redirect';
 
-const PUBLIC_PREFIXES = ['/login', '/signup', '/auth', '/api/auth/login', '/api/auth/signup'];
+const PUBLIC_PREFIXES = ['/login', '/signup', '/auth', '/api/auth/login', '/api/auth/signup', '/olvide-contrasena', '/api/auth/password-reset'];
 
 /** Refresca la sesión en cada petición y redirige a /login si no hay sesión. */
 export async function updateSession(request: NextRequest) {
@@ -35,8 +36,10 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.json({ error: 'not_authenticated' }, { status: 401 });
     }
     const url = request.nextUrl.clone();
-    url.pathname = '/login';
-    url.search = '';
+    // Conserva el destino (p. ej. el enlace de una invitación) para volver tras iniciar sesión
+    const [loginPath, loginQuery = ''] = loginPathFor(path, request.nextUrl.search).split('?');
+    url.pathname = loginPath;
+    url.search = loginQuery ? `?${loginQuery}` : '';
     return NextResponse.redirect(url);
   }
   return supabaseResponse;
